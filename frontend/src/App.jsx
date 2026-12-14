@@ -1,0 +1,181 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import LandingPage from './pages/LandingPage';
+import TrackingPage from './pages/TrackingPage';
+import ShipPage from './pages/ShipPage';
+import AdminPage from './pages/AdminPage';
+import {
+  initialShipments,
+  defaultPricingConfig,
+} from './data/mockShipments';
+import {
+  fetchConsignments,
+  fetchPricingConfigRequest,
+  createConsignmentRequest,
+  updateConsignmentStatusRequest,
+  updatePricingConfigRequest,
+} from './api/swiftexApi';
+
+function normalizePricingConfig(rawConfig) {
+  return {
+    ...defaultPricingConfig,
+    ...(rawConfig || {}),
+    serviceBaseUsd: {
+      ...defaultPricingConfig.serviceBaseUsd,
+      ...(rawConfig?.serviceBaseUsd || {}),
+    },
+    currencyRates: {
+      ...defaultPricingConfig.currencyRates,
+      ...(rawConfig?.currencyRates || {}),
+    },
+  };
+}
+
+export default function App() {
+  const [shipments, setShipments] = useState(initialShipments);
+  const [pricingConfig, setPricingConfig] = useState(() =>
+    normalizePricingConfig(defaultPricingConfig)
+  );
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [apiNotice, setApiNotice] = useState('');
+
+  const loadInitialData = useCallback(async () => {
+    setLoadingInitial(true);
+    try {
+      const [consignmentData, pricingData] = await Promise.all([
+        fetchConsignments(),
+        fetchPricingConfigRequest(),
+      ]);
+
+      if (Array.isArray(consignmentData)) {
+        setShipments(consignmentData);
+      }
+      if (pricingData && typeof pricingData === 'object') {
+        setPricingConfig(normalizePricingConfig(pricingData));
+      }
+      setApiNotice('');
+    } catch {
+      setApiNotice(
+        'Backend API offline or unreachable — running with local sample data.'
+      );
+    } finally {
+      setLoadingInitial(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadInitialData();
+  }, [loadInitialData]);
+
+  const handleAddShipment = async (payload) => {
+    try {
+      const created = await createConsignmentRequest(payload);
+      setShipments((prev) => [created, ...prev]);
+      setApiNotice('');
+      return created;
+    } catch (err) {
+      throw new Error(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Failed to save consignment to backend API.'
+      );
+    }
+  };
+
+  const handleUpdateShipment = async (trackingId, payload) => {
+    try {
+      const updated = await updateConsignmentStatusRequest(trackingId, payload);
+      setShipments((prev) =>
+        prev.map((item) =>
+          item.trackingId === updated.trackingId ? updated : item
+        )
+      );
+      setApiNotice('');
+      return updated;
+    } catch (err) {
+      throw new Error(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Failed to update consignment status on server.'
+      );
+    }
+  };
+
+  const handleUpdatePricingConfig = async (newConfig) => {
+    try {
+      const saved = await updatePricingConfigRequest(newConfig);
+      const merged = normalizePricingConfig(saved);
+      setPricingConfig(merged);
+      setApiNotice('');
+      return merged;
+    } catch (err) {
+      throw new Error(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Failed to save pricing rules to backend API.'
+      );
+    }
+  };
+
+  return (
+    <BrowserRouter>
+      <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-slate-900 font-sans">
+        <Navbar />
+
+        {apiNotice && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-center">
+            <span>{apiNotice}</span>
+          </div>
+        )}
+
+        <main className="flex-1 flex flex-col">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <LandingPage
+                  shipments={shipments}
+                  loading={loadingInitial}
+                />
+              }
+            />
+            <Route
+              path="/track"
+              element={
+                <TrackingPage
+                  shipments={shipments}
+                  loadingInitial={loadingInitial}
+                />
+              }
+            />
+            <Route
+              path="/ship"
+              element={
+                <ShipPage
+                  onAddShipment={handleAddShipment}
+                  pricingConfig={pricingConfig}
+                />
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <AdminPage
+                  shipments={shipments}
+                  onUpdateShipment={handleUpdateShipment}
+                  pricingConfig={pricingConfig}
+                  onUpdatePricingConfig={handleUpdatePricingConfig}
+                  onRefreshShipments={loadInitialData}
+                />
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
+    </BrowserRouter>
+  );
+}

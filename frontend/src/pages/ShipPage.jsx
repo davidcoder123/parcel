@@ -1,0 +1,615 @@
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  CheckCircle2,
+  Printer,
+  Receipt,
+  Calculator,
+  ArrowRight,
+  AlertCircle,
+} from 'lucide-react';
+import { defaultPricingConfig } from '../data/mockShipments';
+
+const CURRENCY_META = {
+  USD: { code: 'USD', symbol: '$', label: 'US Dollar (USD)' },
+  EUR: { code: 'EUR', symbol: '€', label: 'Euro (EUR)' },
+  GBP: { code: 'GBP', symbol: '£', label: 'British Pound (GBP)' },
+};
+
+export default function ShipPage({
+  onAddShipment,
+  pricingConfig = defaultPricingConfig,
+}) {
+  const safePricing = {
+    ...defaultPricingConfig,
+    ...pricingConfig,
+    serviceBaseUsd: {
+      ...defaultPricingConfig.serviceBaseUsd,
+      ...(pricingConfig?.serviceBaseUsd || {}),
+    },
+    currencyRates: {
+      ...defaultPricingConfig.currencyRates,
+      ...(pricingConfig?.currencyRates || {}),
+    },
+  };
+
+  const [formData, setFormData] = useState({
+    senderName: '',
+    senderCity: '',
+    senderPhone: '',
+    receiverName: '',
+    receiverCity: '',
+    receiverPhone: '',
+    description: '',
+    weight: '',
+    length: '',
+    serviceType: 'Priority Overnight',
+    currency: 'USD',
+  });
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [receiptData, setReceiptData] = useState(null);
+
+  const pricing = useMemo(() => {
+    const code = CURRENCY_META[formData.currency] ? formData.currency : 'USD';
+    const meta = CURRENCY_META[code];
+    const rate =
+      code === 'USD' ? 1 : Number(safePricing.currencyRates?.[code]) || 1;
+
+    const weightNum = Math.max(0, parseFloat(formData.weight) || 0);
+    const lengthNum = Math.max(0, parseFloat(formData.length) || 0);
+
+    const baseUsd =
+      Number(safePricing.serviceBaseUsd?.[formData.serviceType]) || 15;
+    const weightFeeUsd = weightNum * (Number(safePricing.perKgRateUsd) || 0);
+    const threshold = Number(safePricing.oversizeThresholdCm) || 100;
+    const isOversize = lengthNum > threshold;
+    const lengthFeeUsd =
+      lengthNum * (Number(safePricing.perCmRateUsd) || 0) +
+      (isOversize ? Number(safePricing.oversizeFeeUsd) || 0 : 0);
+
+    const subtotalUsd = baseUsd + weightFeeUsd + lengthFeeUsd;
+    const taxRatePercent = Number(safePricing.taxRatePercent) || 0;
+    const taxUsd = subtotalUsd * (taxRatePercent / 100);
+    const totalUsd = subtotalUsd + taxUsd;
+
+    const convert = (usdAmount) => Number((usdAmount * rate).toFixed(2));
+
+    return {
+      currency: { ...meta, rate },
+      baseFee: convert(baseUsd),
+      weightFee: convert(weightFeeUsd),
+      lengthFee: convert(lengthFeeUsd),
+      subtotal: convert(subtotalUsd),
+      taxRatePercent,
+      tax: convert(taxUsd),
+      total: convert(totalUsd),
+      isOversize,
+    };
+  }, [formData.weight, formData.length, formData.serviceType, formData.currency, safePricing]);
+
+  const formatMoney = (amount, currencyObj = pricing.currency) =>
+    `${currencyObj.symbol}${Number(amount || 0).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError('');
+
+    const payload = {
+      sender: {
+        name: formData.senderName.trim(),
+        city: formData.senderCity.trim(),
+        phone: formData.senderPhone.trim(),
+      },
+      receiver: {
+        name: formData.receiverName.trim(),
+        city: formData.receiverCity.trim(),
+        phone: formData.receiverPhone.trim(),
+      },
+      packageDetails: {
+        description: formData.description.trim(),
+        weight: `${formData.weight} kg`,
+        length: `${formData.length} cm`,
+        serviceType: formData.serviceType,
+      },
+      currency: formData.currency,
+    };
+
+    try {
+      const savedConsignment = await onAddShipment(payload);
+      setReceiptData(savedConsignment);
+      setFormData((prev) => ({
+        ...prev,
+        senderName: '',
+        senderCity: '',
+        senderPhone: '',
+        receiverName: '',
+        receiverCity: '',
+        receiverPhone: '',
+        description: '',
+        weight: '',
+        length: '',
+      }));
+    } catch (err) {
+      setSubmitError(err.message || 'Unable to create consignment.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePrintReceipt = () => {
+    window.print();
+  };
+
+  return (
+    <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 flex flex-col gap-8">
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #printable-receipt, #printable-receipt * {
+            visibility: visible;
+          }
+          #printable-receipt {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: none !important;
+          }
+          .no-print {
+            display: none !important;
+          }
+        }
+      `}</style>
+
+      {/* GENERATED PRINTABLE RECEIPT */}
+      {receiptData && receiptData.billing && (
+        <div
+          id="printable-receipt"
+          className="bg-white rounded-md border-2 border-[#4D148C] p-6 sm:p-8 flex flex-col gap-6 shadow-sm"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-extrabold tracking-tight text-[#4D148C]">
+                  Swift<span className="text-[#FF6600]">Ex</span>
+                </span>
+                <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Official Waybill & Receipt
+                </span>
+              </div>
+              <span className="text-xs text-slate-500">
+                Est. Delivery: {receiptData.estimatedDelivery} • Currency:{' '}
+                {receiptData.billing.currency?.code}
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:items-end gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Tracking Number
+              </span>
+              <span className="font-mono font-extrabold text-xl text-[#4D148C]">
+                {receiptData.trackingId}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row gap-6 pb-5 border-b border-slate-200">
+            <div className="flex-1 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Shipper / Origin
+              </span>
+              <span className="text-sm font-bold text-slate-900">
+                {receiptData.sender?.name}
+              </span>
+              <span className="text-xs text-slate-600">
+                {receiptData.sender?.city}
+              </span>
+              <span className="text-xs text-slate-500">
+                {receiptData.sender?.phone}
+              </span>
+            </div>
+
+            <div className="flex-1 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Consignee / Destination
+              </span>
+              <span className="text-sm font-bold text-slate-900">
+                {receiptData.receiver?.name}
+              </span>
+              <span className="text-xs text-slate-600">
+                {receiptData.receiver?.city}
+              </span>
+              <span className="text-xs text-slate-500">
+                {receiptData.receiver?.phone}
+              </span>
+            </div>
+
+            <div className="flex-1 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Parcel Specifications
+              </span>
+              <span className="text-sm font-bold text-slate-900">
+                {receiptData.packageDetails?.serviceType}
+              </span>
+              <span className="text-xs text-slate-600">
+                {receiptData.packageDetails?.description}
+              </span>
+              <span className="text-xs font-mono text-slate-600">
+                Weight: {receiptData.packageDetails?.weight} • Length:{' '}
+                {receiptData.packageDetails?.length}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 text-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+              Charges & Tax Summary ({receiptData.billing.currency?.code})
+            </h3>
+
+            <div className="flex items-center justify-between text-slate-600">
+              <span>
+                Service Base Rate ({receiptData.packageDetails?.serviceType})
+              </span>
+              <span className="font-mono">
+                {formatMoney(
+                  receiptData.billing.baseFee,
+                  receiptData.billing.currency
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Weight Charge ({receiptData.packageDetails?.weight})</span>
+              <span className="font-mono">
+                {formatMoney(
+                  receiptData.billing.weightFee,
+                  receiptData.billing.currency
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-slate-600">
+              <span>
+                Length / Handling Charge ({receiptData.packageDetails?.length})
+              </span>
+              <span className="font-mono">
+                {formatMoney(
+                  receiptData.billing.lengthFee,
+                  receiptData.billing.currency
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200 font-medium text-slate-800">
+              <span>Subtotal</span>
+              <span className="font-mono">
+                {formatMoney(
+                  receiptData.billing.subtotal,
+                  receiptData.billing.currency
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-slate-600">
+              <span>
+                VAT / Logistics Tax ({receiptData.billing.taxRatePercent}%)
+              </span>
+              <span className="font-mono">
+                {formatMoney(
+                  receiptData.billing.tax,
+                  receiptData.billing.currency
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t-2 border-slate-900 text-base font-extrabold text-slate-900">
+              <span>Total ({receiptData.billing.currency?.code})</span>
+              <span className="font-mono text-lg text-[#4D148C]">
+                {formatMoney(
+                  receiptData.billing.total,
+                  receiptData.billing.currency
+                )}
+              </span>
+            </div>
+          </div>
+
+          <div className="no-print pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-emerald-700 font-medium">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Consignment persisted to database.</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handlePrintReceipt}
+                className="bg-[#4D148C] hover:bg-[#3d0f70] text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded transition cursor-pointer flex items-center gap-2"
+              >
+                <Printer className="w-4 h-4" />
+                Print Receipt
+              </button>
+
+              <Link
+                to={`/track?id=${receiptData.trackingId}`}
+                className="bg-[#FF6600] hover:bg-[#e65c00] text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded transition flex items-center gap-1.5"
+              >
+                Track Shipment <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* FORM + LIVE QUOTE */}
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <div className="w-full lg:w-2/3 bg-white rounded-md border border-slate-200 p-6 sm:p-8 flex flex-col gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h1 className="text-2xl font-bold text-slate-900">
+                Create a Consignment
+              </h1>
+              <p className="text-sm text-slate-500">
+                Calculate shipping cost by weight and length in USD, EUR, or
+                GBP and print an official receipt.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1 shrink-0">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Billing Currency
+              </label>
+              <select
+                value={formData.currency}
+                onChange={(e) =>
+                  setFormData({ ...formData, currency: e.target.value })
+                }
+                className="px-3 py-2 rounded border border-slate-300 text-xs font-bold text-[#4D148C] bg-white focus:outline-none focus:border-[#4D148C]"
+              >
+                {Object.values(CURRENCY_META).map((curr) => (
+                  <option key={curr.code} value={curr.code}>
+                    {curr.symbol} {curr.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {submitError && (
+            <div className="p-3.5 rounded bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <div className="flex flex-col md:flex-row gap-6">
+              <div className="flex-1 flex flex-col gap-3.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
+                  1. Sender Information
+                </h2>
+                <input
+                  required
+                  type="text"
+                  placeholder="Full Name"
+                  value={formData.senderName}
+                  onChange={(e) =>
+                    setFormData({ ...formData, senderName: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+                <input
+                  required
+                  type="text"
+                  placeholder="Origin City (e.g. Aba, NG)"
+                  value={formData.senderCity}
+                  onChange={(e) =>
+                    setFormData({ ...formData, senderCity: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+                <input
+                  required
+                  type="tel"
+                  placeholder="Phone Number"
+                  value={formData.senderPhone}
+                  onChange={(e) =>
+                    setFormData({ ...formData, senderPhone: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+              </div>
+
+              <div className="flex-1 flex flex-col gap-3.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
+                  2. Recipient Information
+                </h2>
+                <input
+                  required
+                  type="text"
+                  placeholder="Full Name"
+                  value={formData.receiverName}
+                  onChange={(e) =>
+                    setFormData({ ...formData, receiverName: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+                <input
+                  required
+                  type="text"
+                  placeholder="Destination City (e.g. Abuja, NG)"
+                  value={formData.receiverCity}
+                  onChange={(e) =>
+                    setFormData({ ...formData, receiverCity: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+                <input
+                  required
+                  type="tel"
+                  placeholder="Phone Number"
+                  value={formData.receiverPhone}
+                  onChange={(e) =>
+                    setFormData({ ...formData, receiverPhone: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200 flex flex-col gap-3.5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
+                3. Package Dimensions & Service
+              </h2>
+
+              <div className="flex flex-col sm:flex-row gap-3.5">
+                <input
+                  required
+                  type="text"
+                  placeholder="Contents Description"
+                  value={formData.description}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
+                  className="flex-1 px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+                <select
+                  value={formData.serviceType}
+                  onChange={(e) =>
+                    setFormData({ ...formData, serviceType: e.target.value })
+                  }
+                  className="sm:w-52 px-3.5 py-2.5 rounded border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#4D148C]"
+                >
+                  <option value="Priority Overnight">Priority Overnight</option>
+                  <option value="Standard Express">Standard Express</option>
+                  <option value="Same-Day Freight">Same-Day Freight</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3.5">
+                <div className="flex-1 flex flex-col gap-1">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Weight (kg)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    placeholder="e.g. 4.5"
+                    value={formData.weight}
+                    onChange={(e) =>
+                      setFormData({ ...formData, weight: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                  />
+                </div>
+
+                <div className="flex-1 flex flex-col gap-1">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Length (cm)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    step="1"
+                    min="1"
+                    placeholder="e.g. 45"
+                    value={formData.length}
+                    onChange={(e) =>
+                      setFormData({ ...formData, length: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full sm:w-auto bg-[#FF6600] hover:bg-[#e65c00] disabled:opacity-60 text-white font-bold uppercase tracking-wider text-xs px-8 py-3.5 rounded transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Receipt className="w-4 h-4" />
+                {submitting
+                  ? 'Saving & Generating Receipt...'
+                  : 'Book Consignment & Generate Receipt'}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <aside className="w-full lg:w-1/3 bg-white rounded-md border border-slate-200 p-6 flex flex-col gap-4 sticky top-20">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div className="flex items-center gap-2">
+              <Calculator className="w-4 h-4 text-[#4D148C]" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800">
+                Live Rate & Tax
+              </h2>
+            </div>
+            <span className="text-xs font-bold px-2 py-0.5 rounded bg-purple-50 text-[#4D148C]">
+              {pricing.currency.code}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2.5 text-xs sm:text-sm">
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Service Base ({formData.serviceType})</span>
+              <span className="font-mono font-medium">
+                {formatMoney(pricing.baseFee)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Weight ({formData.weight || 0} kg)</span>
+              <span className="font-mono font-medium">
+                {formatMoney(pricing.weightFee)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-slate-600">
+              <span>
+                Length ({formData.length || 0} cm)
+                {pricing.isOversize ? ' + Oversize' : ''}
+              </span>
+              <span className="font-mono font-medium">
+                {formatMoney(pricing.lengthFee)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between pt-2.5 border-t border-slate-200 font-semibold text-slate-800">
+              <span>Subtotal</span>
+              <span className="font-mono">{formatMoney(pricing.subtotal)}</span>
+            </div>
+
+            <div className="flex items-center justify-between text-slate-600">
+              <span>Tax ({pricing.taxRatePercent}%)</span>
+              <span className="font-mono">{formatMoney(pricing.tax)}</span>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t-2 border-slate-900 text-base font-extrabold text-slate-900">
+              <span>Estimated Total</span>
+              <span className="font-mono text-[#4D148C]">
+                {formatMoney(pricing.total)}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Calculated from active admin rates for weight, length, and tax in{' '}
+            {pricing.currency.label}.
+          </p>
+        </aside>
+      </div>
+    </section>
+  );
+}
