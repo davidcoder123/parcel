@@ -59,7 +59,7 @@ export default function App() {
       setApiNotice("");
     } catch {
       setApiNotice(
-        "Backend API offline or unreachable — running with local sample data.",
+        "Unable to connect to the server. Please try again later. Demo data on display",
       );
     } finally {
       setLoadingInitial(false);

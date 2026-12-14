@@ -6,7 +6,7 @@ export default function Footer() {
     <footer className="bg-white border-t border-slate-200 py-6 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
         <span className="font-bold text-slate-800">
-          Swift<span className="text-[#FF6600]">Ex</span> Logistics
+          Ship<span className="text-[#FF6600]">ora</span> Logistics
         </span>
         <div className="flex items-center gap-6">
           <Link to="/" className="hover:text-slate-800">
@@ -25,7 +25,7 @@ export default function Footer() {
             Administration
           </Link>
         </div>
-        <span>© 2026 SwiftEx Express. All rights reserved.</span>
+        <span>© 2026 Shipora Express. All rights reserved.</span>
       </div>
     </footer>
   );

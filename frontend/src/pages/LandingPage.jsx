@@ -122,7 +122,7 @@ export default function LandingPage({ shipments = [], loading = false }) {
             <h3 className="text-base font-bold text-slate-900">
               Priority Express
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm md:text-[1.1em] text-slate-900 leading-relaxed">
               Next-business-day air and ground transit across major hubs with
               clear delivery estimates.
             </p>
@@ -133,7 +133,7 @@ export default function LandingPage({ shipments = [], loading = false }) {
             <h3 className="text-base font-bold text-slate-900">
               Checkpoint Visibility
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm md:text-[1.1em] text-slate-900  leading-relaxed">
               Every hub scan updates your shipment timeline immediately using
               your unique tracking reference.
             </p>
@@ -144,7 +144,7 @@ export default function LandingPage({ shipments = [], loading = false }) {
             <h3 className="text-base font-bold text-slate-900">
               Verified Delivery
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm md:text-[1.1em] text-slate-900  leading-relaxed">
               Recipient confirmation and timestamped transit logs on every
               consignment.
             </p>

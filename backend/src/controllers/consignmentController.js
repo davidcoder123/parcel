@@ -1,6 +1,21 @@
+//import sendEmail from "../services/emailService.js";
 import Consignment, { CONSIGNMENT_STATUSES } from "../models/Consignment.js";
 import { getOrCreatePricingConfig } from "./pricingController.js";
 import { generateUniqueTrackingId } from "../utils/generateTrackingId.js";
+
+// function escapeHtml(value = "") {
+//   return String(value).replace(/[&<>"']/g, (char) => {
+//     const entities = {
+//       "&": "&amp;",
+//       "<": "&lt;",
+//       ">": "&gt;",
+//       '"': "&quot;",
+//       "'": "&#39;",
+//     };
+
+//     return entities[char];
+//   });
+// }
 
 const DEFAULT_CURRENCIES = {
   USD: { code: "USD", symbol: "$", label: "US Dollar (USD)", rate: 1 },
@@ -109,7 +124,21 @@ function calculateBilling({
   };
 }
 
-function formatCheckpointTimestamp() {
+function formatCheckpointTimestamp(customDateInput) {
+  if (typeof customDateInput === "string" && customDateInput.trim()) {
+    const parsed = new Date(customDateInput.trim());
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleString("en-US", {
+        month: "short",
+        day: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+    return customDateInput.trim();
+  }
+
   return new Date().toLocaleString("en-US", {
     month: "short",
     day: "2-digit",
@@ -224,6 +253,132 @@ export async function createConsignment(req, res, next) {
       ],
     });
 
+  //   // Send consignment receipt through Brevo
+  //   const emailResult = await sendEmail({
+  //     to: consignment.receiver.email,
+
+  //     customerName: consignment.receiver.name,
+
+  //     subject: `Shipora - Consignment Receipt (${consignment.trackingId})`,
+
+  //     htmlContent: `
+  //   <div style="
+  //     font-family: Arial, sans-serif;
+  //     max-width: 600px;
+  //     margin: auto;
+  //     padding: 25px;
+  //     color: #333;
+  //     border: 1px solid #eee;
+  //     border-radius: 10px;
+  //   ">
+
+  //     <h2 style="color: #2563eb;">
+  //       SHIPORA
+  //     </h2>
+
+  //     <h3>Consignment Received Successfully!</h3>
+
+  //     <p>Hello ${escapeHtml(consignment.receiver.name)},</p>
+
+  //     <p>
+  //       Thank you for choosing Shipora.
+  //       Your consignment has been successfully registered.
+  //     </p>
+
+  //     <div style="
+  //       background: #f1f5f9;
+  //       padding: 15px;
+  //       border-radius: 8px;
+  //       margin: 20px 0;
+  //     ">
+
+  //       <h3>Consignment Details</h3>
+
+  //       <p>
+  //         <strong>Tracking ID:</strong>
+  //         ${escapeHtml(consignment.trackingId)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Sender:</strong>
+  //         ${escapeHtml(consignment.sender.name)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Receiver:</strong>
+  //         ${escapeHtml(consignment.receiver.name)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Package:</strong>
+  //         ${escapeHtml(consignment.packageDetails.description)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Weight:</strong>
+  //         ${escapeHtml(consignment.packageDetails.weight)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Length:</strong>
+  //         ${escapeHtml(consignment.packageDetails.length)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Shipping Service:</strong>
+  //         ${escapeHtml(consignment.packageDetails.serviceType)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Estimated Delivery:</strong>
+  //         ${escapeHtml(consignment.estimatedDelivery)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Total Amount:</strong>
+  //         ${escapeHtml(consignment.billing.currency.symbol)}${consignment.billing.total.toFixed(2)}
+  //         ${escapeHtml(consignment.billing.currency.code)}
+  //       </p>
+
+  //       <p>
+  //         <strong>Status:</strong>
+  //         ${escapeHtml(consignment.status)}
+  //       </p>
+
+  //     </div>
+
+  //     <p>
+  //       You can use your tracking ID to monitor your shipment
+  //       through our tracking platform.
+  //     </p>
+
+  //     <p>Thank you for trusting Shipora!</p>
+
+  //     <p>
+  //       Best Regards,<br/>
+  //       <strong>Shipora Customer Support</strong>
+  //     </p>
+
+  //     <hr/>
+
+  //     <p style="font-size: 12px; color: #888;">
+  //       This is an automated email from Shipora.
+  //       Please do not reply directly to this message.
+  //     </p>
+
+  //   </div>
+  // `,
+  //   });
+
+  //   if (!emailResult.success) {
+  //     console.error(
+  //       "Consignment saved, but receipt email failed:",
+  //       emailResult.error,
+  //     );
+  //   } else {
+  //     console.log(`Consignment receipt sent for ${consignment.trackingId}`);
+  //   }
+
     return res.status(201).json(consignment);
   } catch (err) {
     return next(err);
@@ -307,7 +462,7 @@ export async function getConsignmentHistory(req, res, next) {
 export async function updateConsignmentStatus(req, res, next) {
   try {
     const trackingId = req.params.trackingId.trim().toUpperCase();
-    const { status, location, note, estimatedDelivery } = req.body;
+    const { status, location, note, estimatedDelivery, timestamp } = req.body;
 
     if (!status || !CONSIGNMENT_STATUSES.includes(status)) {
       return res.status(400).json({
@@ -325,7 +480,7 @@ export async function updateConsignmentStatus(req, res, next) {
     const checkpoint = {
       status,
       location: location.trim(),
-      timestamp: formatCheckpointTimestamp(),
+      timestamp: formatCheckpointTimestamp(timestamp),
       note:
         note?.trim() || `Status updated to ${status} at ${location.trim()}.`,
     };

@@ -31,14 +31,14 @@ const SERVICES = [
 
 export default function Services() {
   return (
-    <section className="w-full bg-white py-16 sm:py-24 px-4 sm:px-6">
+    <section className="w-full bg-[#F8F9FA] py-16 md:py-40 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto flex flex-col items-center gap-12">
         {/* Centered Header */}
         <div className="max-w-xl text-center flex flex-col items-center gap-3">
           <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#4D148C]">
             Explore our <span className="text-[#FF6600]">services</span>
           </h2>
-          <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+          <p className="text-sm md:text-[1.1em] text-slate-600 leading-relaxed">
             Flexible sea, air, and overland freight options tailored to your
             parcel weight, dimensions, and delivery timeline.
           </p>

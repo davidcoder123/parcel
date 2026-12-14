@@ -10,7 +10,7 @@ const SECONDARY_CARGO_IMAGE =
 
 export default function About() {
   return (
-    <section className="w-full bg-white py-16 sm:py-24 px-4 sm:px-6 overflow-hidden">
+    <section className="w-full bg-white py-16 md:py-40 px-4 sm:px-6 overflow-hidden">
       <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-14">
         {/* Left Column: Copy & CTA */}
         <div className="w-full lg:w-[46%] flex flex-col items-start gap-5">
@@ -19,13 +19,13 @@ export default function About() {
             <span className="text-[#FF6600]">of transportation</span>
           </h2>
 
-          <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+          <p className="text-sm md:text-[1.1em] text-slate-900 leading-relaxed">
             SwiftEx connects senders and recipients across regional hubs and
             international corridors with dependable express freight, transparent
             weight-and-length pricing, and real-time checkpoint tracking.
           </p>
 
-          <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+          <p className="text-sm md:text-[1.1em] text-slate-900 leading-relaxed">
             From urgent overnight documents to oversized commercial cargo, our
             operations team coordinates every leg so your shipments move
             smoothly from pickup to doorstep delivery.
@@ -33,14 +33,14 @@ export default function About() {
 
           <div className="pt-3 flex flex-wrap items-center gap-6 sm:gap-8">
             <Link
-              to="/ship"
+              to="/contact"
               className="bg-[#FF6600] hover:bg-[#e65c00] text-white font-semibold text-sm px-7 py-3.5 rounded-md transition shadow-sm"
             >
               Discover More
             </Link>
 
             <a
-              href="tel:+2348087076060"
+              href="tel:+17543147822"
               className="flex items-center gap-3 group"
             >
               <span className="w-10 h-10 rounded-full bg-orange-50 text-[#FF6600] flex items-center justify-center shrink-0 group-hover:bg-[#FF6600] group-hover:text-white transition">
@@ -51,7 +51,7 @@ export default function About() {
                   Call Anytime
                 </span>
                 <span className="text-sm font-bold text-[#4D148C] group-hover:text-[#FF6600] transition">
-                  +234 808 707 6060
+                  +1 (754) 314-7822
                 </span>
               </span>
             </a>

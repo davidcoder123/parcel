@@ -86,17 +86,15 @@ const consignmentSchema = new mongoose.Schema(
       phone: { type: String, required: true, trim: true },
     },
     receiver: {
-      receiver: {
-        name: { type: String, required: true, trim: true },
-        email: {
-          type: String,
-          lowercase: true,
-          trim: true,
-          match: [/^\S+@\S+\.\S+$/, "Invalid recipient email"],
-        },
-        city: { type: String, required: true, trim: true },
-        phone: { type: String, required: true, trim: true },
+      name: { type: String, required: true, trim: true },
+      email: {
+        type: String,
+        lowercase: true,
+        trim: true,
+        match: [/^\S+@\S+\.\S+$/, "Invalid recipient email"],
       },
+      city: { type: String, required: true, trim: true },
+      phone: { type: String, required: true, trim: true },
     },
     packageDetails: {
       description: { type: String, required: true, trim: true },

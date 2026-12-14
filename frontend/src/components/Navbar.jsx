@@ -18,10 +18,10 @@ export default function Navbar() {
         <Link
           to="/"
           onClick={() => setMobileMenuOpen(false)}
-          className="flex items-center gap-1 text-2xl font-extrabold tracking-tight"
+          className="flex items-center text-4xl font-extrabold tracking-tight"
         >
-          <span>Swift</span>
-          <span className="text-[#FF6600]">Ex</span>
+          <span>Ship</span>
+          <span className="text-[#FF6600]">ora</span>
         </Link>
 
         {/* Desktop Nav */}

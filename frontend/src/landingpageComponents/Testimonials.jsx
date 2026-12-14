@@ -65,7 +65,7 @@ export default function Testimonial() {
     <section
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="w-full bg-[#F8F9FA] py-16 sm:py-24 px-4 sm:px-6"
+      className="w-full bg-white py-16 md:py-40 px-4 sm:px-6"
     >
       <div className="max-w-6xl mx-auto flex flex-col items-center gap-12">
         {/* Centered Header */}
@@ -116,7 +116,7 @@ export default function Testimonial() {
               </div>
 
               {/* Quote Copy */}
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm md:text-[1.1em] text-slate-900 leading-relaxed">
                 {item.quote}
               </p>
             </div>

@@ -21,7 +21,7 @@ const PILLARS = [
 
 export default function Reliability() {
   return (
-    <section className="w-full bg-white py-16 sm:py-24 px-4 sm:px-6">
+    <section className="w-full bg-[#F8F9FA] py-16 md:py-50 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-10 lg:gap-14">
         {/* Left Column: Multimodal Freight Image */}
         <div className="w-full lg:w-[48%] rounded-xl overflow-hidden shadow-md border border-slate-100">
@@ -39,7 +39,7 @@ export default function Reliability() {
             <span className="text-[#FF6600]">reliable services</span>
           </h2>
 
-          <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed max-w-xl">
+          <p className="text-sm md:text-[1.1em] text-slate-900 leading-relaxed max-w-xl">
             We combine weight-and-length rate transparency, streamlined hub
             routing, and live checkpoint updates so every consignment reaches
             its destination on schedule.
@@ -56,7 +56,7 @@ export default function Reliability() {
                   className="flex-1 flex flex-col items-start gap-2.5"
                 >
                   <IconComponent className="w-7 h-7 text-[#FF6600] stroke-[1.75]" />
-                  <span className="text-sm font-bold text-[#4D148C] leading-snug">
+                  <span className="text-sm md:text-[1em] font-bold text-[#4D148C] leading-snug">
                     {pillar.title}
                   </span>
                 </div>

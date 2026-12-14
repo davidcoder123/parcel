@@ -87,7 +87,7 @@ export default function Goal() {
   return (
     <section
       ref={sectionRef}
-      className="w-full bg-[#F8F9FA] py-16 sm:py-24 px-4 sm:px-6"
+      className="w-full bg-white py-16 sm:py-24 px-4 sm:px-6"
     >
       <div className="max-w-6xl mx-auto flex flex-col items-center gap-12">
         {/* Centered Heading */}
@@ -95,7 +95,7 @@ export default function Goal() {
           <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#4D148C]">
             Our goals <span className="text-[#FF6600]">in numbers</span>
           </h2>
-          <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+          <p className="text-sm md:text-[1.1em] text-slate-600 leading-relaxed">
             Measurable delivery milestones across regional dispatch hubs, global
             transit lanes, and enterprise logistics partnerships.
           </p>
@@ -123,7 +123,7 @@ export default function Goal() {
                   />
                 </div>
 
-                <span className="text-xs sm:text-sm font-medium text-slate-500">
+                <span className="text-sm text-[1.1em] font-medium text-slate-700">
                   {goal.label}
                 </span>
               </div>

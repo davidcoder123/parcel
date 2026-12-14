@@ -23,6 +23,9 @@ const CURRENCY_META = {
 const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
 const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
 const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+const PUBLIC_APP_URL = (
+  import.meta.env.VITE_APP_URL || window.location.origin
+).replace(/\/+$/, "");
 
 export default function ShipPage({
   onAddShipment,
@@ -48,7 +51,7 @@ export default function ShipPage({
     senderCity: "",
     senderPhone: "",
     receiverName: "",
-    receiverEmail: "", // NEW
+    receiverEmail: "",
     receiverCity: "",
     receiverPhone: "",
     description: "",
@@ -61,8 +64,6 @@ export default function ShipPage({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [receiptData, setReceiptData] = useState(null);
-
-  // NEW: email send status, shown on the receipt
   const [emailStatus, setEmailStatus] = useState(null); // null | 'sending' | 'sent' | 'failed'
 
   const pricing = useMemo(() => {
@@ -115,9 +116,8 @@ export default function ShipPage({
       maximumFractionDigits: 2,
     })}`;
 
-  // NEW: send the confirmation email
   const sendConfirmationEmail = async (savedConsignment) => {
-    if (!savedConsignment?.receiver?.email) return; // silently skip if none
+    if (!savedConsignment?.receiver?.email) return;
 
     if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
       console.warn("EmailJS env vars missing — skipping email send.");
@@ -125,22 +125,35 @@ export default function ShipPage({
       return;
     }
 
+    const encodedId = encodeURIComponent(savedConsignment.trackingId);
+    const trackingUrl = `${PUBLIC_APP_URL}/track?id=${encodedId}`;
+    const billingCurrency = savedConsignment.billing?.currency || {
+      symbol: "$",
+      code: "USD",
+    };
+    const formattedTotal = formatMoney(
+      savedConsignment.billing?.total,
+      billingCurrency,
+    );
+
     setEmailStatus("sending");
     try {
       await emailjs.send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
         {
+          brand_name: "Shipora",
           to_email: savedConsignment.receiver.email,
           to_name: savedConsignment.receiver.name,
           tracking_id: savedConsignment.trackingId,
+          tracking_url: trackingUrl,
           sender_name: savedConsignment.sender?.name,
           sender_city: savedConsignment.sender?.city,
           receiver_city: savedConsignment.receiver?.city,
           service_type: savedConsignment.packageDetails?.serviceType,
           estimated_delivery: savedConsignment.estimatedDelivery,
-          total_paid: savedConsignment.billing?.total,
-          currency: savedConsignment.billing?.currency?.code,
+          total_paid: formattedTotal,
+          currency: billingCurrency.code,
         },
         EMAILJS_PUBLIC_KEY,
       );
@@ -165,7 +178,7 @@ export default function ShipPage({
       },
       receiver: {
         name: formData.receiverName.trim(),
-        email: formData.receiverEmail.trim(), // NEW
+        email: formData.receiverEmail.trim(),
         city: formData.receiverCity.trim(),
         phone: formData.receiverPhone.trim(),
       },
@@ -182,7 +195,6 @@ export default function ShipPage({
       const savedConsignment = await onAddShipment(payload);
       setReceiptData(savedConsignment);
 
-      // Send email — doesn't block the success state if it fails
       await sendConfirmationEmail(savedConsignment);
 
       setFormData((prev) => ({
@@ -206,7 +218,12 @@ export default function ShipPage({
   };
 
   const handlePrintReceipt = () => {
+    const previousTitle = document.title;
+    if (receiptData?.trackingId) {
+      document.title = `Shipora-Receipt-${receiptData.trackingId}`;
+    }
     window.print();
+    document.title = previousTitle;
   };
 
   return (
@@ -232,10 +249,10 @@ export default function ShipPage({
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
                 <span className="text-2xl font-extrabold tracking-tight text-[#4D148C]">
-                  Swift<span className="text-[#FF6600]">Ex</span>
+                  Ship<span className="text-[#FF6600]">ora</span>
                 </span>
                 <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Official Waybill & Receipt
+                  Shipora Official Waybill & Receipt
                 </span>
               </div>
               <span className="text-xs text-slate-500">
@@ -309,7 +326,8 @@ export default function ShipPage({
 
           <div className="flex flex-col gap-2.5 text-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-              Charges & Tax Summary ({receiptData.billing.currency?.code})
+              Shipora Charges & Tax Summary (
+              {receiptData.billing.currency?.code})
             </h3>
 
             <div className="flex items-center justify-between text-slate-600">
@@ -383,10 +401,9 @@ export default function ShipPage({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center gap-2 text-xs text-emerald-700 font-medium">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Consignment persisted to database.</span>
+                <span>Consignment persisted to Shipora database.</span>
               </div>
 
-              {/* NEW: email status */}
               {emailStatus === "sent" && (
                 <div className="flex items-center gap-2 text-xs text-emerald-700 font-medium">
                   <MailCheck className="w-4 h-4 shrink-0" />
@@ -441,7 +458,7 @@ export default function ShipPage({
               </h1>
               <p className="text-sm text-slate-500">
                 Calculate shipping cost by weight and length in USD, EUR, or GBP
-                and print an official receipt.
+                and print an official Shipora receipt.
               </p>
             </div>
 
@@ -528,7 +545,6 @@ export default function ShipPage({
                   }
                   className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                 />
-                {/* NEW: recipient email */}
                 <input
                   required
                   type="email"

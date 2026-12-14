@@ -10,6 +10,7 @@ import {
   Sliders,
   AlertCircle,
   Trash2,
+  CalendarClock,
 } from "lucide-react";
 import { defaultPricingConfig } from "../data/mockShipments";
 
@@ -41,6 +42,29 @@ const FALLBACK_PRICING = defaultPricingConfig || {
   },
 };
 
+function toDatetimeLocalValue(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+function formatCustomTimestamp(datetimeLocalStr) {
+  const parsed = datetimeLocalStr ? new Date(datetimeLocalStr) : new Date();
+  const target = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+
+  return target.toLocaleString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function AdminPage({
   shipments = [],
   onUpdateShipment,
@@ -54,6 +78,9 @@ export default function AdminPage({
   const [selectedId, setSelectedId] = useState("");
   const [status, setStatus] = useState("In Transit");
   const [location, setLocation] = useState("");
+  const [checkpointTime, setCheckpointTime] = useState(() =>
+    toDatetimeLocalValue(),
+  );
   const [note, setNote] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   const [statusError, setStatusError] = useState("");
@@ -174,19 +201,23 @@ export default function AdminPage({
     setSavedMessage("");
     setStatusError("");
 
+    const formattedTime = formatCustomTimestamp(checkpointTime);
+
     try {
       if (typeof onUpdateShipment === "function") {
         await onUpdateShipment(activeShipment.trackingId, {
           status,
           location: location.trim(),
+          timestamp: formattedTime,
           note:
             note.trim() || `Status updated to ${status} at ${location.trim()}.`,
         });
       }
       setLocation("");
       setNote("");
+      setCheckpointTime(toDatetimeLocalValue());
       setSavedMessage(
-        `Saved ${activeShipment.trackingId} → ${status} in database.`,
+        `Saved ${activeShipment.trackingId} → ${status} (${formattedTime}).`,
       );
     } catch (err) {
       setStatusError(err.message || "Could not update consignment status.");
@@ -554,6 +585,31 @@ export default function AdminPage({
                         className="w-full pl-9 pr-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* Custom Checkpoint Date & Time */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Checkpoint Date & Time
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setCheckpointTime(toDatetimeLocalValue())}
+                      className="text-[11px] font-bold uppercase tracking-wider text-[#4D148C] hover:underline cursor-pointer"
+                    >
+                      Use Current Time
+                    </button>
+                  </div>
+                  <div className="relative flex items-center">
+                    <CalendarClock className="w-4 h-4 text-slate-400 left-3 absolute pointer-events-none" />
+                    <input
+                      type="datetime-local"
+                      value={checkpointTime}
+                      onChange={(e) => setCheckpointTime(e.target.value)}
+                      className="w-full pl-9 pr-3.5 py-2.5 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
+                    />
                   </div>
                 </div>
 
