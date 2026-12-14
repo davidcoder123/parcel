@@ -3,7 +3,7 @@ import emailjs from "@emailjs/browser";
 import {
   Mail,
   Phone,
-  MapPin,
+  //MapPin,
   Clock,
   Send,
   CheckCircle2,
@@ -26,14 +26,14 @@ const CONTACT_INFO = [
   {
     icon: Phone,
     label: "Phone",
-    value: "+234 800 123 4567",
-    href: "tel:+2348001234567",
+    value: "+1 (754) 314-7822",
+    href: "tel:+17543147822",
   },
-  {
-    icon: MapPin,
-    label: "Office",
-    value: "12 Ikeja Way, Lagos, Nigeria",
-  },
+  //   {
+  //     icon: MapPin,
+  //     label: "Office",
+  //     value: "12 Ikeja Way, Lagos, Nigeria",
+  //   },
   {
     icon: Clock,
     label: "Hours",
@@ -220,7 +220,7 @@ export default function ContactPage() {
             );
           })}
 
-          <div className="mt-2 p-4 rounded-md bg-[#4D148C] text-white flex flex-col gap-1.5">
+          {/* <div className="mt-2 p-4 rounded-md bg-[#4D148C] text-white flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-purple-200">
               Need urgent help?
             </span>
@@ -232,9 +232,9 @@ export default function ContactPage() {
               href="tel:+2348001234567"
               className="mt-1 text-xs font-bold uppercase tracking-wider text-[#FF6600] hover:text-orange-300"
             >
-              Call +234 800 123 4567 →
+              Call +1 →
             </a>
-          </div>
+          </div> */}
         </aside>
       </div>
     </section>
