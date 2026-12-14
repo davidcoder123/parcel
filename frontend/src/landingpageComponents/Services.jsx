@@ -66,9 +66,7 @@ export default function Services() {
                 {/* Overlapping Bottom Label Strip + Arrow Box */}
                 <div className="-mt-7 mx-4 sm:mx-5 relative z-10 flex items-center justify-between gap-2">
                   <Link
-                    to={`/ship?service=${encodeURIComponent(
-                      service.serviceType,
-                    )}`}
+                    to="/"
                     className="flex-1 bg-white rounded-md shadow-md border border-slate-100 px-4 py-3.5 flex items-center gap-3 hover:border-purple-200 transition"
                   >
                     <IconComponent className="w-5 h-5 text-[#FF6600] shrink-0" />
@@ -78,9 +76,7 @@ export default function Services() {
                   </Link>
 
                   <Link
-                    to={`/ship?service=${encodeURIComponent(
-                      service.serviceType,
-                    )}`}
+                    to="/"
                     aria-label={`Ship with ${service.title}`}
                     className="w-11 h-11 rounded-md bg-[#4D148C] hover:bg-[#FF6600] text-white flex items-center justify-center shadow-md transition shrink-0"
                   >
@@ -95,7 +91,7 @@ export default function Services() {
         {/* Centered CTA Button */}
         <div className="pt-2">
           <Link
-            to="/ship"
+            to="/"
             className="inline-flex items-center justify-center bg-[#FF6600] hover:bg-[#e65c00] text-white font-semibold text-sm px-7 py-3.5 rounded-md shadow-sm transition"
           >
             View All Services

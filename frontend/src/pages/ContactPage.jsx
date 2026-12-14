@@ -20,8 +20,8 @@ const CONTACT_INFO = [
   {
     icon: Mail,
     label: "Email",
-    value: "support@swiftex.com",
-    href: "mailto:support@swiftex.com",
+    value: "shiporaworld@gmail.com",
+    href: "mailto:shiporaworld@gmail.com",
   },
   {
     icon: Phone,

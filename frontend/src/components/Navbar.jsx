@@ -82,13 +82,13 @@ export default function Navbar() {
           >
             Tracking
           </NavLink>
-          <NavLink
+          {/* <NavLink
             to="/ship"
             onClick={() => setMobileMenuOpen(false)}
             className="py-1.5 text-white hover:text-[#FF6600]"
           >
             Ship Now
-          </NavLink>
+          </NavLink> */}
           <NavLink
             to="/contact"
             onClick={() => setMobileMenuOpen(false)}
