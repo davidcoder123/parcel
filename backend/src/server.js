@@ -9,10 +9,20 @@ import pricingRoutes from "./routes/pricingRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+const normalizeOrigin = (url = "") => url.trim().replace(/\/+$/, "");
+const allowedOrigin = normalizeOrigin(
+  process.env.CLIENT_ORIGIN || "http://localhost:5173",
+);
+
 // 1. CORS FIRST — before all routes so preflight OPTIONS and headers work
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+    origin: (origin, callback) => {
+      if (!origin || normalizeOrigin(origin) === allowedOrigin) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
