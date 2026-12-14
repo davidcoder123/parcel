@@ -102,7 +102,7 @@ export default function ContactPage() {
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
           Get in <span className="text-[#4D148C]">Touch</span>
         </h1>
-        <p className="text-sm sm:text-base text-slate-500">
+        <p className="text-sm md:text-[1.1em] text-slate-800">
           Questions about a shipment, pricing, or partnership? Our team is ready
           to help you.
         </p>
@@ -127,7 +127,7 @@ export default function ContactPage() {
                 />
               </div>
               <div className="flex-1 flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <label className="text-[14px] font-bold uppercase tracking-wider text-slate-700">
                   Email Address
                 </label>
                 <input
@@ -142,7 +142,7 @@ export default function ContactPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <label className="text-[14px] font-bold uppercase tracking-wider text-slate-700">
                 Subject
               </label>
               <input
@@ -156,7 +156,7 @@ export default function ContactPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <label className="text-[14px] font-bold uppercase tracking-wider text-slate-700">
                 Message
               </label>
               <textarea
