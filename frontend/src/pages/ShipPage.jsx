@@ -772,7 +772,6 @@ export default function ShipPage({
                   className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                 />
                 <input
-                  required
                   type="tel"
                   placeholder="Phone Number"
                   value={formData.senderPhone}
