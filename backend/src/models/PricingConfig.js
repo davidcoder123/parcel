@@ -1,11 +1,15 @@
+import crypto from "crypto";
 import mongoose from "mongoose";
 
 const extraFeeSchema = new mongoose.Schema(
   {
     id: {
       type: String,
-      required: true,
       trim: true,
+      default: () =>
+        typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `fee-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     },
     label: {
       type: String,

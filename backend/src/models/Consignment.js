@@ -33,6 +33,27 @@ const historyEntrySchema = new mongoose.Schema(
   { _id: false },
 );
 
+const appliedExtraFeeSchema = new mongoose.Schema(
+  {
+    id: {
+      type: String,
+      trim: true,
+    },
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    amount: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+  },
+  { _id: false },
+);
+
 const billingSchema = new mongoose.Schema(
   {
     currency: {
@@ -63,6 +84,15 @@ const billingSchema = new mongoose.Schema(
     baseFee: { type: Number, required: true, min: 0 },
     weightFee: { type: Number, required: true, min: 0 },
     lengthFee: { type: Number, required: true, min: 0 },
+    appliedExtraFees: {
+      type: [appliedExtraFeeSchema],
+      default: [],
+    },
+    extraFeesTotal: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
     subtotal: { type: Number, required: true, min: 0 },
     taxRatePercent: { type: Number, required: true, min: 0, default: 7.5 },
     tax: { type: Number, required: true, min: 0 },
