@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Package,
   Search,
@@ -7,17 +7,23 @@ import {
   ShieldCheck,
   Globe,
   Zap,
-} from 'lucide-react';
+} from "lucide-react";
+import About from "../landingpageComponents/About";
+import Goals from "../landingpageComponents/Goals";
+import Reliability from "../landingpageComponents/Reliability";
+import Services from "../landingpageComponents/Services";
+import Testimonials from "../landingpageComponents/Testimonials";
+import ScrollToTop from "../landingpageComponents/ScrollToTop";
 
 export default function LandingPage({ shipments = [], loading = false }) {
-  const [trackingInput, setTrackingInput] = useState('');
+  const [trackingInput, setTrackingInput] = useState("");
   const navigate = useNavigate();
 
   const handleSearch = (e) => {
     e.preventDefault();
     const cleaned = trackingInput.trim().toUpperCase();
     if (!cleaned) {
-      navigate('/track');
+      navigate("/track");
       return;
     }
     navigate(`/track?id=${encodeURIComponent(cleaned)}`);
@@ -35,8 +41,8 @@ export default function LandingPage({ shipments = [], loading = false }) {
             Ship, manage, and track every consignment in real time.
           </h1>
           <p className="text-purple-100 mt-4 text-sm sm:text-base max-w-xl">
-            Fast, reliable parcel logistics with instant tracking visibility from
-            pickup to doorstep delivery.
+            Fast, reliable parcel logistics with instant tracking visibility
+            from pickup to doorstep delivery.
           </p>
 
           <form
@@ -145,6 +151,12 @@ export default function LandingPage({ shipments = [], loading = false }) {
           </div>
         </div>
       </section>
+      <About />
+      <Services />
+      <Goals />
+      <Reliability />
+      <Testimonials />
+      <ScrollToTop />
     </div>
   );
 }
