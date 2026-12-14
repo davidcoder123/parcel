@@ -4,6 +4,7 @@ export const CONSIGNMENT_STATUSES = [
   "Shipment Information Sent",
   "Picked Up",
   "In Transit",
+  "On Hold",
   "Out for Delivery",
   "Delivered",
 ];

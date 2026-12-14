@@ -19,6 +19,7 @@ const STATUS_OPTIONS = [
   "Shipment Information Sent",
   "Picked Up",
   "In Transit",
+  "On Hold",
   "Out for Delivery",
   "Delivered",
 ];
@@ -382,6 +383,9 @@ export default function AdminPage({
   const getStatusBadge = (currentStatus) => {
     if (currentStatus === "Delivered") {
       return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    }
+    if (currentStatus === "On Hold") {
+      return "bg-amber-50 text-amber-800 border-amber-200";
     }
     if (currentStatus === "In Transit") {
       return "bg-purple-50 text-[#4D148C] border-purple-200";
@@ -854,6 +858,7 @@ export default function AdminPage({
                     className="w-full px-3 py-2 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
                   />
                 </div>
+
                 <div className="flex-1 flex flex-col gap-1">
                   <span className="text-[11px] text-slate-500">
                     Standard Express
@@ -873,6 +878,7 @@ export default function AdminPage({
                     className="w-full px-3 py-2 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
                   />
                 </div>
+
                 <div className="flex-1 flex flex-col gap-1">
                   <span className="text-[11px] text-slate-500">
                     Same-Day Freight
@@ -895,11 +901,11 @@ export default function AdminPage({
               </div>
             </div>
 
-            <div className="lg:w-72 flex flex-col gap-3">
+            <div className="flex-1 flex flex-col gap-3">
               <span className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
-                Currency Multipliers (vs $1 USD)
+                Currency Conversion Rates (vs 1 USD)
               </span>
-              <div className="flex flex-row gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <div className="flex-1 flex flex-col gap-1">
                   <span className="text-[11px] text-slate-500">
                     EUR (€) Rate
@@ -907,8 +913,8 @@ export default function AdminPage({
                   <input
                     required
                     type="number"
-                    step="0.01"
-                    min="0.01"
+                    step="0.0001"
+                    min="0.0001"
                     value={rateForm.eurRate}
                     onChange={(e) =>
                       setRateForm({ ...rateForm, eurRate: e.target.value })
@@ -916,6 +922,7 @@ export default function AdminPage({
                     className="w-full px-3 py-2 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
                   />
                 </div>
+
                 <div className="flex-1 flex flex-col gap-1">
                   <span className="text-[11px] text-slate-500">
                     GBP (£) Rate
@@ -923,8 +930,8 @@ export default function AdminPage({
                   <input
                     required
                     type="number"
-                    step="0.01"
-                    min="0.01"
+                    step="0.0001"
+                    min="0.0001"
                     value={rateForm.gbpRate}
                     onChange={(e) =>
                       setRateForm({ ...rateForm, gbpRate: e.target.value })
@@ -936,22 +943,15 @@ export default function AdminPage({
             </div>
           </div>
 
-          {/* Extra Fees Builder (Shown on Invoice) */}
-          <div className="pt-4 border-t border-slate-200 flex flex-col gap-3.5">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
-                Extra Fees (Shown on Invoice)
-              </span>
-              <span className="text-[11px] text-slate-500">
-                Add any number of custom surcharges in USD ($). Each active fee
-                appears as its own line item on generated Shipora invoices.
-              </span>
-            </div>
+          <div className="flex flex-col gap-3 pt-4 border-t border-slate-200">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
+              Extra Fees (USD $)
+            </span>
 
             <div className="flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
-                placeholder="Fee label (e.g. Customs Clearance, Insurance)"
+                placeholder="Fee label (e.g. Fragile Handling)"
                 value={newFeeLabel}
                 onChange={(e) => setNewFeeLabel(e.target.value)}
                 className="flex-1 px-3.5 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
@@ -960,17 +960,17 @@ export default function AdminPage({
                 type="number"
                 step="0.01"
                 min="0"
-                placeholder="Price USD ($)"
+                placeholder="Amount USD"
                 value={newFeeAmountUsd}
                 onChange={(e) => setNewFeeAmountUsd(e.target.value)}
-                className="sm:w-40 px-3.5 py-2 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
+                className="w-full sm:w-40 px-3.5 py-2 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
               />
               <button
                 type="button"
                 onClick={handleAddExtraFee}
-                className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+                className="px-4 py-2 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4" />
                 Add Fee
               </button>
             </div>
@@ -980,38 +980,9 @@ export default function AdminPage({
                 {extraFees.map((fee) => (
                   <div
                     key={fee.id}
-                    className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded border border-slate-200 bg-slate-50/70"
+                    className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-2.5 rounded border border-slate-200 bg-slate-50/60"
                   >
-                    <input
-                      type="text"
-                      aria-label="Extra fee label"
-                      value={fee.label}
-                      onChange={(e) =>
-                        handleExtraFeeChange(fee.id, "label", e.target.value)
-                      }
-                      className="flex-1 px-3 py-1.5 rounded border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#4D148C]"
-                    />
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-slate-500">
-                        $ USD
-                      </span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        aria-label="Extra fee price in USD"
-                        value={fee.amountUsd}
-                        onChange={(e) =>
-                          handleExtraFeeChange(
-                            fee.id,
-                            "amountUsd",
-                            e.target.value,
-                          )
-                        }
-                        className="w-28 px-3 py-1.5 rounded border border-slate-300 text-sm font-mono bg-white focus:outline-none focus:border-[#4D148C]"
-                      />
-                    </div>
-                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={fee.active !== false}
@@ -1024,8 +995,30 @@ export default function AdminPage({
                         }
                         className="rounded border-slate-300 text-[#4D148C] focus:ring-[#4D148C]"
                       />
-                      <span>Active</span>
+                      Active
                     </label>
+                    <input
+                      type="text"
+                      value={fee.label}
+                      onChange={(e) =>
+                        handleExtraFeeChange(fee.id, "label", e.target.value)
+                      }
+                      className="flex-1 px-3 py-1.5 rounded border border-slate-300 bg-white text-sm"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={fee.amountUsd}
+                      onChange={(e) =>
+                        handleExtraFeeChange(
+                          fee.id,
+                          "amountUsd",
+                          e.target.value,
+                        )
+                      }
+                      className="w-full sm:w-32 px-3 py-1.5 rounded border border-slate-300 bg-white text-sm font-mono"
+                    />
                     <button
                       type="button"
                       onClick={() => handleRemoveExtraFee(fee.id)}
@@ -1039,7 +1032,7 @@ export default function AdminPage({
             )}
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-2">
             <button
               type="submit"
               disabled={savingPricing}

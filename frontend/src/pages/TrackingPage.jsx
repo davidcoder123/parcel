@@ -1,55 +1,58 @@
-import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { MapPin, Clock, Copy, Check, AlertCircle, Loader2 } from 'lucide-react';
-import { trackConsignmentById } from '../api/swiftexApi';
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { MapPin, Clock, Copy, Check, AlertCircle, Loader2 } from "lucide-react";
+import { trackConsignmentById } from "../api/swiftexApi";
 
-export default function TrackingPage({ shipments = [], loadingInitial = false }) {
+export default function TrackingPage({
+  shipments = [],
+  loadingInitial = false,
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const urlId = (searchParams.get('id') || '').trim().toUpperCase();
+  const urlId = (searchParams.get("id") || "").trim().toUpperCase();
 
   const [query, setQuery] = useState(urlId);
   const [selectedShipment, setSelectedShipment] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [copiedId, setCopiedId] = useState('');
+  const [errorMsg, setErrorMsg] = useState("");
+  const [copiedId, setCopiedId] = useState("");
 
   useEffect(() => {
     let active = true;
 
     async function lookupShipment() {
-      const targetId = urlId || shipments[0]?.trackingId || '';
+      const targetId = urlId || shipments[0]?.trackingId || "";
       if (urlId) setQuery(urlId);
 
       if (!targetId) {
         if (active) {
           setSelectedShipment(null);
-          setErrorMsg('');
+          setErrorMsg("");
         }
         return;
       }
 
       setIsLoading(true);
-      setErrorMsg('');
+      setErrorMsg("");
 
       try {
         const data = await trackConsignmentById(targetId);
         if (active) {
           setSelectedShipment(data);
-          setErrorMsg('');
+          setErrorMsg("");
         }
       } catch (err) {
         const localMatch = shipments.find(
-          (item) => item.trackingId?.toUpperCase() === targetId
+          (item) => item.trackingId?.toUpperCase() === targetId,
         );
         if (active) {
           if (localMatch) {
             setSelectedShipment(localMatch);
-            setErrorMsg('');
+            setErrorMsg("");
           } else {
             setSelectedShipment(null);
             setErrorMsg(
               err.response?.data?.message ||
-                `No consignment found matching "${targetId}".`
+                `No consignment found matching "${targetId}".`,
             );
           }
         }
@@ -74,17 +77,20 @@ export default function TrackingPage({ shipments = [], loadingInitial = false })
   const handleCopy = (id) => {
     navigator.clipboard.writeText(id);
     setCopiedId(id);
-    setTimeout(() => setCopiedId(''), 2000);
+    setTimeout(() => setCopiedId(""), 2000);
   };
 
   const getStatusBadge = (status) => {
-    if (status === 'Delivered') {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (status === "Delivered") {
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
     }
-    if (status === 'In Transit') {
-      return 'bg-purple-50 text-[#4D148C] border-purple-200';
+    if (status === "On Hold") {
+      return "bg-amber-50 text-amber-800 border-amber-200";
     }
-    return 'bg-orange-50 text-[#FF6600] border-orange-200';
+    if (status === "In Transit") {
+      return "bg-purple-50 text-[#4D148C] border-purple-200";
+    }
+    return "bg-orange-50 text-[#FF6600] border-orange-200";
   };
 
   return (
@@ -111,7 +117,10 @@ export default function TrackingPage({ shipments = [], loadingInitial = false })
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
           <input
             type="text"
             placeholder="Enter Tracking ID (e.g. FDX-849201)"
@@ -124,7 +133,7 @@ export default function TrackingPage({ shipments = [], loadingInitial = false })
             disabled={isLoading}
             className="bg-[#FF6600] hover:bg-[#e65c00] disabled:opacity-60 text-white font-bold uppercase tracking-wider text-xs px-7 py-3.5 rounded transition cursor-pointer"
           >
-            {isLoading ? 'Tracking...' : 'Track'}
+            {isLoading ? "Tracking..." : "Track"}
           </button>
         </form>
       </div>
@@ -171,7 +180,7 @@ export default function TrackingPage({ shipments = [], loadingInitial = false })
                 </button>
               </div>
               <p className="text-sm text-slate-600">
-                Scheduled Delivery:{' '}
+                Scheduled Delivery:{" "}
                 <strong className="text-slate-900">
                   {selectedShipment.estimatedDelivery}
                 </strong>
@@ -180,7 +189,7 @@ export default function TrackingPage({ shipments = [], loadingInitial = false })
 
             <span
               className={`self-start sm:self-center px-3.5 py-1.5 rounded text-xs font-bold uppercase tracking-wider border ${getStatusBadge(
-                selectedShipment.status
+                selectedShipment.status,
               )}`}
             >
               {selectedShipment.status}
@@ -221,11 +230,11 @@ export default function TrackingPage({ shipments = [], loadingInitial = false })
                 {selectedShipment.packageDetails?.serviceType}
               </span>
               <span className="text-xs text-slate-600">
-                {selectedShipment.packageDetails?.description} •{' '}
+                {selectedShipment.packageDetails?.description} •{" "}
                 {selectedShipment.packageDetails?.weight}
                 {selectedShipment.packageDetails?.length
                   ? ` • ${selectedShipment.packageDetails.length}`
-                  : ''}
+                  : ""}
               </span>
             </div>
           </div>
@@ -246,7 +255,7 @@ export default function TrackingPage({ shipments = [], loadingInitial = false })
                     <div key={index} className="relative flex flex-col gap-1">
                       <span
                         className={`w-3.5 h-3.5 rounded-full absolute -left-[31px] top-1 ring-4 ring-white ${
-                          isCurrent ? 'bg-[#FF6600]' : 'bg-[#4D148C]'
+                          isCurrent ? "bg-[#FF6600]" : "bg-[#4D148C]"
                         }`}
                       />
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
