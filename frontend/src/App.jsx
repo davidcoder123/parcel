@@ -8,6 +8,7 @@ import ShipPage from "./pages/ShipPage";
 import AdminPage from "./pages/AdminPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import ContactPage from "./pages/ContactPage";
 import { initialShipments, defaultPricingConfig } from "./data/mockShipments";
 import {
   fetchConsignments,
@@ -177,6 +178,7 @@ export default function App() {
                 />
               }
             />
+            <Route path="/contact" element={<ContactPage />} />
 
             {/* 🔓 Public admin login */}
             <Route path="/admin/login" element={<AdminLoginPage />} />

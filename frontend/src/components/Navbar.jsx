@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import React, { useState } from "react";
+import { NavLink, Link } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -8,8 +8,8 @@ export default function Navbar() {
   const navLinkClass = ({ isActive }) =>
     `py-1 border-b-2 transition ${
       isActive
-        ? 'border-[#FF6600] text-white'
-        : 'border-transparent text-purple-100 hover:text-white'
+        ? "border-[#FF6600] text-white"
+        : "border-transparent text-purple-100 hover:text-white"
     }`;
 
   return (
@@ -35,7 +35,10 @@ export default function Navbar() {
           <NavLink to="/ship" className={navLinkClass}>
             Ship Now
           </NavLink>
-          <NavLink to="/admin" className={navLinkClass}>
+          <NavLink to="/contact" className={navLinkClass}>
+            Contact
+          </NavLink>
+          <NavLink to="/administration" className={navLinkClass}>
             Admin
           </NavLink>
         </nav>
@@ -56,7 +59,11 @@ export default function Navbar() {
           className="md:hidden p-2 rounded text-white hover:bg-purple-900 cursor-pointer"
           aria-label="Toggle Menu"
         >
-          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          {mobileMenuOpen ? (
+            <X className="w-6 h-6" />
+          ) : (
+            <Menu className="w-6 h-6" />
+          )}
         </button>
       </div>
 
@@ -86,11 +93,18 @@ export default function Navbar() {
             Ship Now
           </NavLink>
           <NavLink
-            to="/admin"
+            to="/contact"
             onClick={() => setMobileMenuOpen(false)}
             className="py-1.5 text-white hover:text-[#FF6600]"
           >
-            Admin
+            Contact
+          </NavLink>
+          <NavLink
+            to="/admin"
+            onClick={() => setMobileMenuOpen(false)}
+            className="py-1.5 text-white hover:text-[#FF6600] hidden"
+          >
+            Administration
           </NavLink>
         </div>
       )}
