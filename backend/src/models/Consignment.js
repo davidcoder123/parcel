@@ -1,11 +1,11 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 export const CONSIGNMENT_STATUSES = [
-  'Shipment Information Sent',
-  'Picked Up',
-  'In Transit',
-  'Out for Delivery',
-  'Delivered',
+  "Shipment Information Sent",
+  "Picked Up",
+  "In Transit",
+  "Out for Delivery",
+  "Delivered",
 ];
 
 const historyEntrySchema = new mongoose.Schema(
@@ -27,10 +27,10 @@ const historyEntrySchema = new mongoose.Schema(
     note: {
       type: String,
       trim: true,
-      default: '',
+      default: "",
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const billingSchema = new mongoose.Schema(
@@ -38,20 +38,20 @@ const billingSchema = new mongoose.Schema(
     currency: {
       code: {
         type: String,
-        enum: ['USD', 'EUR', 'GBP'],
+        enum: ["USD", "EUR", "GBP"],
         required: true,
-        default: 'USD',
+        default: "USD",
       },
       symbol: {
         type: String,
-        enum: ['$', '€', '£'],
+        enum: ["$", "€", "£"],
         required: true,
-        default: '$',
+        default: "$",
       },
       label: {
         type: String,
         required: true,
-        default: 'US Dollar (USD)',
+        default: "US Dollar (USD)",
       },
       rate: {
         type: Number,
@@ -68,7 +68,7 @@ const billingSchema = new mongoose.Schema(
     tax: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 0 },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const consignmentSchema = new mongoose.Schema(
@@ -79,7 +79,6 @@ const consignmentSchema = new mongoose.Schema(
       unique: true,
       uppercase: true,
       trim: true,
-      index: true,
     },
     sender: {
       name: { type: String, required: true, trim: true },
@@ -87,9 +86,17 @@ const consignmentSchema = new mongoose.Schema(
       phone: { type: String, required: true, trim: true },
     },
     receiver: {
-      name: { type: String, required: true, trim: true },
-      city: { type: String, required: true, trim: true },
-      phone: { type: String, required: true, trim: true },
+      receiver: {
+        name: { type: String, required: true, trim: true },
+        email: {
+          type: String,
+          lowercase: true,
+          trim: true,
+          match: [/^\S+@\S+\.\S+$/, "Invalid recipient email"],
+        },
+        city: { type: String, required: true, trim: true },
+        phone: { type: String, required: true, trim: true },
+      },
     },
     packageDetails: {
       description: { type: String, required: true, trim: true },
@@ -97,8 +104,8 @@ const consignmentSchema = new mongoose.Schema(
       length: { type: String, required: true, trim: true },
       serviceType: {
         type: String,
-        enum: ['Priority Overnight', 'Standard Express', 'Same-Day Freight'],
-        default: 'Priority Overnight',
+        enum: ["Priority Overnight", "Standard Express", "Same-Day Freight"],
+        default: "Priority Overnight",
       },
     },
     billing: {
@@ -108,7 +115,7 @@ const consignmentSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: CONSIGNMENT_STATUSES,
-      default: 'Shipment Information Sent',
+      default: "Shipment Information Sent",
     },
     estimatedDelivery: {
       type: String,
@@ -120,7 +127,7 @@ const consignmentSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export default mongoose.model('Consignment', consignmentSchema);
+export default mongoose.model("Consignment", consignmentSchema);

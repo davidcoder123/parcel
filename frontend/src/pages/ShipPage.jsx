@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import emailjs from "@emailjs/browser";
 import {
   CheckCircle2,
   Printer,
@@ -7,19 +8,28 @@ import {
   Calculator,
   ArrowRight,
   AlertCircle,
-} from 'lucide-react';
-import { defaultPricingConfig } from '../data/mockShipments';
+  MailCheck,
+  MailWarning,
+} from "lucide-react";
+import { defaultPricingConfig } from "../data/mockShipments";
 
 const CURRENCY_META = {
-  USD: { code: 'USD', symbol: '$', label: 'US Dollar (USD)' },
-  EUR: { code: 'EUR', symbol: '€', label: 'Euro (EUR)' },
-  GBP: { code: 'GBP', symbol: '£', label: 'British Pound (GBP)' },
+  USD: { code: "USD", symbol: "$", label: "US Dollar (USD)" },
+  EUR: { code: "EUR", symbol: "€", label: "Euro (EUR)" },
+  GBP: { code: "GBP", symbol: "£", label: "British Pound (GBP)" },
 };
+
+// Read once from env — never hardcode keys in the component
+const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
 export default function ShipPage({
   onAddShipment,
   pricingConfig = defaultPricingConfig,
 }) {
+  const formRef = useRef(null);
+
   const safePricing = {
     ...defaultPricingConfig,
     ...pricingConfig,
@@ -34,28 +44,32 @@ export default function ShipPage({
   };
 
   const [formData, setFormData] = useState({
-    senderName: '',
-    senderCity: '',
-    senderPhone: '',
-    receiverName: '',
-    receiverCity: '',
-    receiverPhone: '',
-    description: '',
-    weight: '',
-    length: '',
-    serviceType: 'Priority Overnight',
-    currency: 'USD',
+    senderName: "",
+    senderCity: "",
+    senderPhone: "",
+    receiverName: "",
+    receiverEmail: "", // NEW
+    receiverCity: "",
+    receiverPhone: "",
+    description: "",
+    weight: "",
+    length: "",
+    serviceType: "Priority Overnight",
+    currency: "USD",
   });
 
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
+  const [submitError, setSubmitError] = useState("");
   const [receiptData, setReceiptData] = useState(null);
 
+  // NEW: email send status, shown on the receipt
+  const [emailStatus, setEmailStatus] = useState(null); // null | 'sending' | 'sent' | 'failed'
+
   const pricing = useMemo(() => {
-    const code = CURRENCY_META[formData.currency] ? formData.currency : 'USD';
+    const code = CURRENCY_META[formData.currency] ? formData.currency : "USD";
     const meta = CURRENCY_META[code];
     const rate =
-      code === 'USD' ? 1 : Number(safePricing.currencyRates?.[code]) || 1;
+      code === "USD" ? 1 : Number(safePricing.currencyRates?.[code]) || 1;
 
     const weightNum = Math.max(0, parseFloat(formData.weight) || 0);
     const lengthNum = Math.max(0, parseFloat(formData.length) || 0);
@@ -87,18 +101,61 @@ export default function ShipPage({
       total: convert(totalUsd),
       isOversize,
     };
-  }, [formData.weight, formData.length, formData.serviceType, formData.currency, safePricing]);
+  }, [
+    formData.weight,
+    formData.length,
+    formData.serviceType,
+    formData.currency,
+    safePricing,
+  ]);
 
   const formatMoney = (amount, currencyObj = pricing.currency) =>
-    `${currencyObj.symbol}${Number(amount || 0).toLocaleString('en-US', {
+    `${currencyObj.symbol}${Number(amount || 0).toLocaleString("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
 
+  // NEW: send the confirmation email
+  const sendConfirmationEmail = async (savedConsignment) => {
+    if (!savedConsignment?.receiver?.email) return; // silently skip if none
+
+    if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
+      console.warn("EmailJS env vars missing — skipping email send.");
+      setEmailStatus("failed");
+      return;
+    }
+
+    setEmailStatus("sending");
+    try {
+      await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        {
+          to_email: savedConsignment.receiver.email,
+          to_name: savedConsignment.receiver.name,
+          tracking_id: savedConsignment.trackingId,
+          sender_name: savedConsignment.sender?.name,
+          sender_city: savedConsignment.sender?.city,
+          receiver_city: savedConsignment.receiver?.city,
+          service_type: savedConsignment.packageDetails?.serviceType,
+          estimated_delivery: savedConsignment.estimatedDelivery,
+          total_paid: savedConsignment.billing?.total,
+          currency: savedConsignment.billing?.currency?.code,
+        },
+        EMAILJS_PUBLIC_KEY,
+      );
+      setEmailStatus("sent");
+    } catch (err) {
+      console.error("EmailJS send failed:", err);
+      setEmailStatus("failed");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setSubmitError('');
+    setSubmitError("");
+    setEmailStatus(null);
 
     const payload = {
       sender: {
@@ -108,6 +165,7 @@ export default function ShipPage({
       },
       receiver: {
         name: formData.receiverName.trim(),
+        email: formData.receiverEmail.trim(), // NEW
         city: formData.receiverCity.trim(),
         phone: formData.receiverPhone.trim(),
       },
@@ -123,20 +181,25 @@ export default function ShipPage({
     try {
       const savedConsignment = await onAddShipment(payload);
       setReceiptData(savedConsignment);
+
+      // Send email — doesn't block the success state if it fails
+      await sendConfirmationEmail(savedConsignment);
+
       setFormData((prev) => ({
         ...prev,
-        senderName: '',
-        senderCity: '',
-        senderPhone: '',
-        receiverName: '',
-        receiverCity: '',
-        receiverPhone: '',
-        description: '',
-        weight: '',
-        length: '',
+        senderName: "",
+        senderCity: "",
+        senderPhone: "",
+        receiverName: "",
+        receiverEmail: "",
+        receiverCity: "",
+        receiverPhone: "",
+        description: "",
+        weight: "",
+        length: "",
       }));
     } catch (err) {
-      setSubmitError(err.message || 'Unable to create consignment.');
+      setSubmitError(err.message || "Unable to create consignment.");
     } finally {
       setSubmitting(false);
     }
@@ -150,27 +213,16 @@ export default function ShipPage({
     <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 flex flex-col gap-8">
       <style>{`
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-receipt, #printable-receipt * {
-            visibility: visible;
-          }
+          body * { visibility: hidden; }
+          #printable-receipt, #printable-receipt * { visibility: visible; }
           #printable-receipt {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            border: 1px solid #cbd5e1 !important;
-            box-shadow: none !important;
+            position: absolute; left: 0; top: 0; width: 100%;
+            border: 1px solid #cbd5e1 !important; box-shadow: none !important;
           }
-          .no-print {
-            display: none !important;
-          }
+          .no-print { display: none !important; }
         }
       `}</style>
 
-      {/* GENERATED PRINTABLE RECEIPT */}
       {receiptData && receiptData.billing && (
         <div
           id="printable-receipt"
@@ -187,7 +239,7 @@ export default function ShipPage({
                 </span>
               </div>
               <span className="text-xs text-slate-500">
-                Est. Delivery: {receiptData.estimatedDelivery} • Currency:{' '}
+                Est. Delivery: {receiptData.estimatedDelivery} • Currency:{" "}
                 {receiptData.billing.currency?.code}
               </span>
             </div>
@@ -231,6 +283,11 @@ export default function ShipPage({
               <span className="text-xs text-slate-500">
                 {receiptData.receiver?.phone}
               </span>
+              {receiptData.receiver?.email && (
+                <span className="text-xs text-slate-500">
+                  {receiptData.receiver.email}
+                </span>
+              )}
             </div>
 
             <div className="flex-1 flex flex-col gap-1">
@@ -244,7 +301,7 @@ export default function ShipPage({
                 {receiptData.packageDetails?.description}
               </span>
               <span className="text-xs font-mono text-slate-600">
-                Weight: {receiptData.packageDetails?.weight} • Length:{' '}
+                Weight: {receiptData.packageDetails?.weight} • Length:{" "}
                 {receiptData.packageDetails?.length}
               </span>
             </div>
@@ -262,7 +319,7 @@ export default function ShipPage({
               <span className="font-mono">
                 {formatMoney(
                   receiptData.billing.baseFee,
-                  receiptData.billing.currency
+                  receiptData.billing.currency,
                 )}
               </span>
             </div>
@@ -272,7 +329,7 @@ export default function ShipPage({
               <span className="font-mono">
                 {formatMoney(
                   receiptData.billing.weightFee,
-                  receiptData.billing.currency
+                  receiptData.billing.currency,
                 )}
               </span>
             </div>
@@ -284,7 +341,7 @@ export default function ShipPage({
               <span className="font-mono">
                 {formatMoney(
                   receiptData.billing.lengthFee,
-                  receiptData.billing.currency
+                  receiptData.billing.currency,
                 )}
               </span>
             </div>
@@ -294,7 +351,7 @@ export default function ShipPage({
               <span className="font-mono">
                 {formatMoney(
                   receiptData.billing.subtotal,
-                  receiptData.billing.currency
+                  receiptData.billing.currency,
                 )}
               </span>
             </div>
@@ -306,7 +363,7 @@ export default function ShipPage({
               <span className="font-mono">
                 {formatMoney(
                   receiptData.billing.tax,
-                  receiptData.billing.currency
+                  receiptData.billing.currency,
                 )}
               </span>
             </div>
@@ -316,16 +373,42 @@ export default function ShipPage({
               <span className="font-mono text-lg text-[#4D148C]">
                 {formatMoney(
                   receiptData.billing.total,
-                  receiptData.billing.currency
+                  receiptData.billing.currency,
                 )}
               </span>
             </div>
           </div>
 
           <div className="no-print pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-emerald-700 font-medium">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Consignment persisted to database.</span>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2 text-xs text-emerald-700 font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Consignment persisted to database.</span>
+              </div>
+
+              {/* NEW: email status */}
+              {emailStatus === "sent" && (
+                <div className="flex items-center gap-2 text-xs text-emerald-700 font-medium">
+                  <MailCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    Confirmation email sent to {receiptData.receiver?.email}.
+                  </span>
+                </div>
+              )}
+              {emailStatus === "sending" && (
+                <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                  <MailCheck className="w-4 h-4 shrink-0 animate-pulse" />
+                  <span>Sending confirmation email…</span>
+                </div>
+              )}
+              {emailStatus === "failed" && (
+                <div className="flex items-center gap-2 text-xs text-amber-700 font-medium">
+                  <MailWarning className="w-4 h-4 shrink-0" />
+                  <span>
+                    Consignment saved, but confirmation email could not be sent.
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -349,7 +432,6 @@ export default function ShipPage({
         </div>
       )}
 
-      {/* FORM + LIVE QUOTE */}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         <div className="w-full lg:w-2/3 bg-white rounded-md border border-slate-200 p-6 sm:p-8 flex flex-col gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -358,8 +440,8 @@ export default function ShipPage({
                 Create a Consignment
               </h1>
               <p className="text-sm text-slate-500">
-                Calculate shipping cost by weight and length in USD, EUR, or
-                GBP and print an official receipt.
+                Calculate shipping cost by weight and length in USD, EUR, or GBP
+                and print an official receipt.
               </p>
             </div>
 
@@ -390,7 +472,11 @@ export default function ShipPage({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-6"
+          >
             <div className="flex flex-col md:flex-row gap-6">
               <div className="flex-1 flex flex-col gap-3.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
@@ -439,6 +525,17 @@ export default function ShipPage({
                   value={formData.receiverName}
                   onChange={(e) =>
                     setFormData({ ...formData, receiverName: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                />
+                {/* NEW: recipient email */}
+                <input
+                  required
+                  type="email"
+                  placeholder="Recipient Email (for tracking notification)"
+                  value={formData.receiverEmail}
+                  onChange={(e) =>
+                    setFormData({ ...formData, receiverEmail: e.target.value })
                   }
                   className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                 />
@@ -541,8 +638,8 @@ export default function ShipPage({
               >
                 <Receipt className="w-4 h-4" />
                 {submitting
-                  ? 'Saving & Generating Receipt...'
-                  : 'Book Consignment & Generate Receipt'}
+                  ? "Saving & Generating Receipt..."
+                  : "Book Consignment & Generate Receipt"}
               </button>
             </div>
           </form>
@@ -579,7 +676,7 @@ export default function ShipPage({
             <div className="flex items-center justify-between text-slate-600">
               <span>
                 Length ({formData.length || 0} cm)
-                {pricing.isOversize ? ' + Oversize' : ''}
+                {pricing.isOversize ? " + Oversize" : ""}
               </span>
               <span className="font-mono font-medium">
                 {formatMoney(pricing.lengthFee)}
@@ -605,7 +702,7 @@ export default function ShipPage({
           </div>
 
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Calculated from active admin rates for weight, length, and tax in{' '}
+            Calculated from active admin rates for weight, length, and tax in{" "}
             {pricing.currency.label}.
           </p>
         </aside>

@@ -1,22 +1,20 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
-import LandingPage from './pages/LandingPage';
-import TrackingPage from './pages/TrackingPage';
-import ShipPage from './pages/ShipPage';
-import AdminPage from './pages/AdminPage';
-import {
-  initialShipments,
-  defaultPricingConfig,
-} from './data/mockShipments';
+import React, { useCallback, useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import LandingPage from "./pages/LandingPage";
+import TrackingPage from "./pages/TrackingPage";
+import ShipPage from "./pages/ShipPage";
+import AdminPage from "./pages/AdminPage";
+import { initialShipments, defaultPricingConfig } from "./data/mockShipments";
 import {
   fetchConsignments,
   fetchPricingConfigRequest,
   createConsignmentRequest,
   updateConsignmentStatusRequest,
   updatePricingConfigRequest,
-} from './api/swiftexApi';
+  deleteConsignmentRequest,
+} from "./api/swiftexApi";
 
 function normalizePricingConfig(rawConfig) {
   return {
@@ -36,10 +34,10 @@ function normalizePricingConfig(rawConfig) {
 export default function App() {
   const [shipments, setShipments] = useState(initialShipments);
   const [pricingConfig, setPricingConfig] = useState(() =>
-    normalizePricingConfig(defaultPricingConfig)
+    normalizePricingConfig(defaultPricingConfig),
   );
   const [loadingInitial, setLoadingInitial] = useState(true);
-  const [apiNotice, setApiNotice] = useState('');
+  const [apiNotice, setApiNotice] = useState("");
 
   const loadInitialData = useCallback(async () => {
     setLoadingInitial(true);
@@ -52,13 +50,13 @@ export default function App() {
       if (Array.isArray(consignmentData)) {
         setShipments(consignmentData);
       }
-      if (pricingData && typeof pricingData === 'object') {
+      if (pricingData && typeof pricingData === "object") {
         setPricingConfig(normalizePricingConfig(pricingData));
       }
-      setApiNotice('');
+      setApiNotice("");
     } catch {
       setApiNotice(
-        'Backend API offline or unreachable — running with local sample data.'
+        "Backend API offline or unreachable — running with local sample data.",
       );
     } finally {
       setLoadingInitial(false);
@@ -73,13 +71,14 @@ export default function App() {
     try {
       const created = await createConsignmentRequest(payload);
       setShipments((prev) => [created, ...prev]);
-      setApiNotice('');
+      setApiNotice("");
       return created;
     } catch (err) {
       throw new Error(
         err?.response?.data?.message ||
           err?.message ||
-          'Failed to save consignment to backend API.'
+          "Failed to save consignment to backend API.",
+        { cause: err },
       );
     }
   };
@@ -89,16 +88,35 @@ export default function App() {
       const updated = await updateConsignmentStatusRequest(trackingId, payload);
       setShipments((prev) =>
         prev.map((item) =>
-          item.trackingId === updated.trackingId ? updated : item
-        )
+          item.trackingId === updated.trackingId ? updated : item,
+        ),
       );
-      setApiNotice('');
+      setApiNotice("");
       return updated;
     } catch (err) {
       throw new Error(
         err?.response?.data?.message ||
           err?.message ||
-          'Failed to update consignment status on server.'
+          "Failed to update consignment status on server.",
+        { cause: err },
+      );
+    }
+  };
+
+  const handleDeleteShipment = async (trackingId) => {
+    try {
+      const cleaned = trackingId.trim().toUpperCase();
+      await deleteConsignmentRequest(cleaned);
+      setShipments((prev) =>
+        prev.filter((item) => item.trackingId !== cleaned),
+      );
+      setApiNotice("");
+    } catch (err) {
+      throw new Error(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to delete consignment from backend API.",
+        { cause: err },
       );
     }
   };
@@ -108,13 +126,14 @@ export default function App() {
       const saved = await updatePricingConfigRequest(newConfig);
       const merged = normalizePricingConfig(saved);
       setPricingConfig(merged);
-      setApiNotice('');
+      setApiNotice("");
       return merged;
     } catch (err) {
       throw new Error(
         err?.response?.data?.message ||
           err?.message ||
-          'Failed to save pricing rules to backend API.'
+          "Failed to save pricing rules to backend API.",
+        { cause: err },
       );
     }
   };
@@ -135,10 +154,7 @@ export default function App() {
             <Route
               path="/"
               element={
-                <LandingPage
-                  shipments={shipments}
-                  loading={loadingInitial}
-                />
+                <LandingPage shipments={shipments} loading={loadingInitial} />
               }
             />
             <Route
@@ -165,6 +181,7 @@ export default function App() {
                 <AdminPage
                   shipments={shipments}
                   onUpdateShipment={handleUpdateShipment}
+                  onDeleteShipment={handleDeleteShipment}
                   pricingConfig={pricingConfig}
                   onUpdatePricingConfig={handleUpdatePricingConfig}
                   onRefreshShipments={loadInitialData}

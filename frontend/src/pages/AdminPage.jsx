@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   CheckCircle2,
   MapPin,
@@ -9,93 +9,111 @@ import {
   X,
   Sliders,
   AlertCircle,
-} from 'lucide-react';
-import { defaultPricingConfig } from '../data/mockShipments';
+  Trash2,
+} from "lucide-react";
+import { defaultPricingConfig } from "../data/mockShipments";
 
 const STATUS_OPTIONS = [
-  'Shipment Information Sent',
-  'Picked Up',
-  'In Transit',
-  'Out for Delivery',
-  'Delivered',
+  "Shipment Information Sent",
+  "Picked Up",
+  "In Transit",
+  "Out for Delivery",
+  "Delivered",
 ];
 
-const FILTER_TABS = ['All', ...STATUS_OPTIONS];
+const FILTER_TABS = ["All", ...STATUS_OPTIONS];
+
+const FALLBACK_PRICING = defaultPricingConfig || {
+  perKgRateUsd: 3.5,
+  perCmRateUsd: 0.25,
+  oversizeThresholdCm: 100,
+  oversizeFeeUsd: 12,
+  taxRatePercent: 7.5,
+  serviceBaseUsd: {
+    "Priority Overnight": 25,
+    "Standard Express": 15,
+    "Same-Day Freight": 40,
+  },
+  currencyRates: {
+    USD: 1,
+    EUR: 0.92,
+    GBP: 0.79,
+  },
+};
 
 export default function AdminPage({
   shipments = [],
   onUpdateShipment,
-  pricingConfig = defaultPricingConfig,
+  onDeleteShipment,
+  pricingConfig = FALLBACK_PRICING,
   onUpdatePricingConfig,
 }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
 
-  const [selectedId, setSelectedId] = useState('');
-  const [status, setStatus] = useState('In Transit');
-  const [location, setLocation] = useState('');
-  const [note, setNote] = useState('');
-  const [savedMessage, setSavedMessage] = useState('');
-  const [statusError, setStatusError] = useState('');
+  const [selectedId, setSelectedId] = useState("");
+  const [status, setStatus] = useState("In Transit");
+  const [location, setLocation] = useState("");
+  const [note, setNote] = useState("");
+  const [savedMessage, setSavedMessage] = useState("");
+  const [statusError, setStatusError] = useState("");
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState("");
 
   const [rateForm, setRateForm] = useState({
-    perKgRateUsd: String(defaultPricingConfig.perKgRateUsd),
-    perCmRateUsd: String(defaultPricingConfig.perCmRateUsd),
-    oversizeThresholdCm: String(defaultPricingConfig.oversizeThresholdCm),
-    oversizeFeeUsd: String(defaultPricingConfig.oversizeFeeUsd),
-    taxRatePercent: String(defaultPricingConfig.taxRatePercent),
+    perKgRateUsd: String(FALLBACK_PRICING.perKgRateUsd),
+    perCmRateUsd: String(FALLBACK_PRICING.perCmRateUsd),
+    oversizeThresholdCm: String(FALLBACK_PRICING.oversizeThresholdCm),
+    oversizeFeeUsd: String(FALLBACK_PRICING.oversizeFeeUsd),
+    taxRatePercent: String(FALLBACK_PRICING.taxRatePercent),
     priorityOvernightUsd: String(
-      defaultPricingConfig.serviceBaseUsd['Priority Overnight']
+      FALLBACK_PRICING.serviceBaseUsd["Priority Overnight"],
     ),
     standardExpressUsd: String(
-      defaultPricingConfig.serviceBaseUsd['Standard Express']
+      FALLBACK_PRICING.serviceBaseUsd["Standard Express"],
     ),
     sameDayFreightUsd: String(
-      defaultPricingConfig.serviceBaseUsd['Same-Day Freight']
+      FALLBACK_PRICING.serviceBaseUsd["Same-Day Freight"],
     ),
-    eurRate: String(defaultPricingConfig.currencyRates.EUR),
-    gbpRate: String(defaultPricingConfig.currencyRates.GBP),
+    eurRate: String(FALLBACK_PRICING.currencyRates.EUR),
+    gbpRate: String(FALLBACK_PRICING.currencyRates.GBP),
   });
-  const [pricingSavedMsg, setPricingSavedMsg] = useState('');
-  const [pricingError, setPricingError] = useState('');
+  const [pricingSavedMsg, setPricingSavedMsg] = useState("");
+  const [pricingError, setPricingError] = useState("");
   const [savingPricing, setSavingPricing] = useState(false);
 
   useEffect(() => {
-    const cfg = pricingConfig || defaultPricingConfig;
-    const services = cfg.serviceBaseUsd || defaultPricingConfig.serviceBaseUsd;
-    const rates = cfg.currencyRates || defaultPricingConfig.currencyRates;
+    const cfg = pricingConfig || FALLBACK_PRICING;
+    const services = cfg.serviceBaseUsd || FALLBACK_PRICING.serviceBaseUsd;
+    const rates = cfg.currencyRates || FALLBACK_PRICING.currencyRates;
 
     setRateForm({
-      perKgRateUsd: String(
-        cfg.perKgRateUsd ?? defaultPricingConfig.perKgRateUsd
-      ),
-      perCmRateUsd: String(
-        cfg.perCmRateUsd ?? defaultPricingConfig.perCmRateUsd
-      ),
+      perKgRateUsd: String(cfg.perKgRateUsd ?? FALLBACK_PRICING.perKgRateUsd),
+      perCmRateUsd: String(cfg.perCmRateUsd ?? FALLBACK_PRICING.perCmRateUsd),
       oversizeThresholdCm: String(
-        cfg.oversizeThresholdCm ?? defaultPricingConfig.oversizeThresholdCm
+        cfg.oversizeThresholdCm ?? FALLBACK_PRICING.oversizeThresholdCm,
       ),
       oversizeFeeUsd: String(
-        cfg.oversizeFeeUsd ?? defaultPricingConfig.oversizeFeeUsd
+        cfg.oversizeFeeUsd ?? FALLBACK_PRICING.oversizeFeeUsd,
       ),
       taxRatePercent: String(
-        cfg.taxRatePercent ?? defaultPricingConfig.taxRatePercent
+        cfg.taxRatePercent ?? FALLBACK_PRICING.taxRatePercent,
       ),
       priorityOvernightUsd: String(
-        services['Priority Overnight'] ??
-          defaultPricingConfig.serviceBaseUsd['Priority Overnight']
+        services["Priority Overnight"] ??
+          FALLBACK_PRICING.serviceBaseUsd["Priority Overnight"],
       ),
       standardExpressUsd: String(
-        services['Standard Express'] ??
-          defaultPricingConfig.serviceBaseUsd['Standard Express']
+        services["Standard Express"] ??
+          FALLBACK_PRICING.serviceBaseUsd["Standard Express"],
       ),
       sameDayFreightUsd: String(
-        services['Same-Day Freight'] ??
-          defaultPricingConfig.serviceBaseUsd['Same-Day Freight']
+        services["Same-Day Freight"] ??
+          FALLBACK_PRICING.serviceBaseUsd["Same-Day Freight"],
       ),
-      eurRate: String(rates.EUR ?? defaultPricingConfig.currencyRates.EUR),
-      gbpRate: String(rates.GBP ?? defaultPricingConfig.currencyRates.GBP),
+      eurRate: String(rates.EUR ?? FALLBACK_PRICING.currencyRates.EUR),
+      gbpRate: String(rates.GBP ?? FALLBACK_PRICING.currencyRates.GBP),
     });
   }, [pricingConfig]);
 
@@ -106,12 +124,12 @@ export default function AdminPage({
     return list.filter((item) => {
       if (!item) return false;
       const matchesStatus =
-        statusFilter === 'All' || item.status === statusFilter;
+        statusFilter === "All" || item.status === statusFilter;
       const matchesTracking =
         !cleanedSearch ||
-        (item.trackingId || '').toUpperCase().includes(cleanedSearch) ||
-        (item.sender?.city || '').toUpperCase().includes(cleanedSearch) ||
-        (item.receiver?.city || '').toUpperCase().includes(cleanedSearch);
+        (item.trackingId || "").toUpperCase().includes(cleanedSearch) ||
+        (item.sender?.city || "").toUpperCase().includes(cleanedSearch) ||
+        (item.receiver?.city || "").toUpperCase().includes(cleanedSearch);
 
       return matchesStatus && matchesTracking;
     });
@@ -128,22 +146,24 @@ export default function AdminPage({
   useEffect(() => {
     if (activeShipment) {
       setSelectedId(activeShipment.trackingId);
-      setStatus(activeShipment.status || 'In Transit');
+      setStatus(activeShipment.status || "In Transit");
     } else {
-      setSelectedId('');
+      setSelectedId("");
     }
   }, [activeShipment]);
 
   const handleSelectShipment = (shipment) => {
     setSelectedId(shipment.trackingId);
-    setStatus(shipment.status || 'In Transit');
-    setSavedMessage('');
-    setStatusError('');
+    setStatus(shipment.status || "In Transit");
+    setSavedMessage("");
+    setStatusError("");
+    setConfirmDeleteId("");
   };
 
   const handleResetFilters = () => {
-    setSearchQuery('');
-    setStatusFilter('All');
+    setSearchQuery("");
+    setStatusFilter("All");
+    setConfirmDeleteId("");
   };
 
   const handleUpdateSubmit = async (e) => {
@@ -151,58 +171,88 @@ export default function AdminPage({
     if (!activeShipment || !location.trim()) return;
 
     setUpdatingStatus(true);
-    setSavedMessage('');
-    setStatusError('');
+    setSavedMessage("");
+    setStatusError("");
 
     try {
-      await onUpdateShipment(activeShipment.trackingId, {
-        status,
-        location: location.trim(),
-        note:
-          note.trim() || `Status updated to ${status} at ${location.trim()}.`,
-      });
-      setLocation('');
-      setNote('');
+      if (typeof onUpdateShipment === "function") {
+        await onUpdateShipment(activeShipment.trackingId, {
+          status,
+          location: location.trim(),
+          note:
+            note.trim() || `Status updated to ${status} at ${location.trim()}.`,
+        });
+      }
+      setLocation("");
+      setNote("");
       setSavedMessage(
-        `Saved ${activeShipment.trackingId} → ${status} in database.`
+        `Saved ${activeShipment.trackingId} → ${status} in database.`,
       );
     } catch (err) {
-      setStatusError(err.message || 'Could not update consignment status.');
+      setStatusError(err.message || "Could not update consignment status.");
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleDeleteClick = (trackingId) => {
+    if (!trackingId) return;
+    if (confirmDeleteId !== trackingId) {
+      setConfirmDeleteId(trackingId);
+      return;
+    }
+
+    executeDelete(trackingId);
+  };
+
+  const executeDelete = async (trackingId) => {
+    if (typeof onDeleteShipment !== "function") return;
+
+    setDeletingId(trackingId);
+    setSavedMessage("");
+    setStatusError("");
+
+    try {
+      await onDeleteShipment(trackingId);
+      setConfirmDeleteId("");
+      setSavedMessage(`Deleted consignment ${trackingId}.`);
+    } catch (err) {
+      setStatusError(err.message || "Could not delete consignment.");
+    } finally {
+      setDeletingId("");
     }
   };
 
   const handleSavePricingRules = async (e) => {
     e.preventDefault();
     setSavingPricing(true);
-    setPricingSavedMsg('');
-    setPricingError('');
+    setPricingSavedMsg("");
+    setPricingError("");
 
     const updatedConfig = {
       perKgRateUsd: Math.max(0, parseFloat(rateForm.perKgRateUsd) || 0),
       perCmRateUsd: Math.max(0, parseFloat(rateForm.perCmRateUsd) || 0),
       oversizeThresholdCm: Math.max(
         1,
-        parseFloat(rateForm.oversizeThresholdCm) || 100
+        parseFloat(rateForm.oversizeThresholdCm) || 100,
       ),
       oversizeFeeUsd: Math.max(0, parseFloat(rateForm.oversizeFeeUsd) || 0),
       taxRatePercent: Math.min(
         100,
-        Math.max(0, parseFloat(rateForm.taxRatePercent) || 0)
+        Math.max(0, parseFloat(rateForm.taxRatePercent) || 0),
       ),
       serviceBaseUsd: {
-        'Priority Overnight': Math.max(
+        "Priority Overnight": Math.max(
           0,
-          parseFloat(rateForm.priorityOvernightUsd) || 0
+          parseFloat(rateForm.priorityOvernightUsd) || 0,
         ),
-        'Standard Express': Math.max(
+        "Standard Express": Math.max(
           0,
-          parseFloat(rateForm.standardExpressUsd) || 0
+          parseFloat(rateForm.standardExpressUsd) || 0,
         ),
-        'Same-Day Freight': Math.max(
+        "Same-Day Freight": Math.max(
           0,
-          parseFloat(rateForm.sameDayFreightUsd) || 0
+          parseFloat(rateForm.sameDayFreightUsd) || 0,
         ),
       },
       currencyRates: {
@@ -213,27 +263,33 @@ export default function AdminPage({
     };
 
     try {
-      const saved = await onUpdatePricingConfig(updatedConfig);
+      const saved =
+        typeof onUpdatePricingConfig === "function"
+          ? await onUpdatePricingConfig(updatedConfig)
+          : updatedConfig;
+
       setPricingSavedMsg(
-        `Saved pricing rules ($${saved.perKgRateUsd.toFixed(
-          2
-        )}/kg, $${saved.perCmRateUsd.toFixed(2)}/cm, ${saved.taxRatePercent}% tax).`
+        `Saved pricing rules ($${Number(saved.perKgRateUsd).toFixed(
+          2,
+        )}/kg, $${Number(saved.perCmRateUsd).toFixed(2)}/cm, ${
+          saved.taxRatePercent
+        }% tax).`,
       );
     } catch (err) {
-      setPricingError(err.message || 'Could not save pricing rules.');
+      setPricingError(err.message || "Could not save pricing rules.");
     } finally {
       setSavingPricing(false);
     }
   };
 
   const getStatusBadge = (currentStatus) => {
-    if (currentStatus === 'Delivered') {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (currentStatus === "Delivered") {
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
     }
-    if (currentStatus === 'In Transit') {
-      return 'bg-purple-50 text-[#4D148C] border-purple-200';
+    if (currentStatus === "In Transit") {
+      return "bg-purple-50 text-[#4D148C] border-purple-200";
     }
-    return 'bg-orange-50 text-[#FF6600] border-orange-200';
+    return "bg-orange-50 text-[#FF6600] border-orange-200";
   };
 
   const totalShipments = Array.isArray(shipments) ? shipments.length : 0;
@@ -250,8 +306,8 @@ export default function AdminPage({
           </h1>
         </div>
         <span className="text-xs font-medium text-slate-500">
-          Showing {filteredShipments.length} of {totalShipments}{' '}
-          {totalShipments === 1 ? 'consignment' : 'consignments'}
+          Showing {filteredShipments.length} of {totalShipments}{" "}
+          {totalShipments === 1 ? "consignment" : "consignments"}
         </span>
       </div>
 
@@ -270,7 +326,7 @@ export default function AdminPage({
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => setSearchQuery("")}
                 aria-label="Clear search"
                 className="right-2.5 absolute text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
               >
@@ -279,7 +335,7 @@ export default function AdminPage({
             )}
           </div>
 
-          {(searchQuery || statusFilter !== 'All') && (
+          {(searchQuery || statusFilter !== "All") && (
             <button
               type="button"
               onClick={handleResetFilters}
@@ -294,7 +350,7 @@ export default function AdminPage({
           {FILTER_TABS.map((tab) => {
             const isActive = statusFilter === tab;
             const count =
-              tab === 'All'
+              tab === "All"
                 ? totalShipments
                 : (shipments || []).filter((s) => s && s.status === tab).length;
 
@@ -304,20 +360,20 @@ export default function AdminPage({
                 type="button"
                 onClick={() => {
                   setStatusFilter(tab);
-                  setSavedMessage('');
+                  setSavedMessage("");
                 }}
                 className={`px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer border ${
                   isActive
-                    ? 'bg-[#4D148C] text-white border-[#4D148C]'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? "bg-[#4D148C] text-white border-[#4D148C]"
+                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                 }`}
               >
                 <span>{tab}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded text-[11px] font-mono ${
                     isActive
-                      ? 'bg-purple-900 text-purple-100'
-                      : 'bg-white text-slate-500 border border-slate-200'
+                      ? "bg-purple-900 text-purple-100"
+                      : "bg-white text-slate-500 border border-slate-200"
                   }`}
                 >
                   {count}
@@ -351,7 +407,8 @@ export default function AdminPage({
           ) : (
             <div className="flex flex-col gap-2.5">
               {filteredShipments.map((item) => {
-                const isSelected = item.trackingId === activeShipment?.trackingId;
+                const isSelected =
+                  item.trackingId === activeShipment?.trackingId;
                 return (
                   <button
                     key={item.trackingId}
@@ -359,8 +416,8 @@ export default function AdminPage({
                     onClick={() => handleSelectShipment(item)}
                     className={`w-full text-left p-3.5 rounded border transition flex flex-col gap-1.5 cursor-pointer ${
                       isSelected
-                        ? 'border-[#4D148C] bg-purple-50/40'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                        ? "border-[#4D148C] bg-purple-50/40"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -369,19 +426,19 @@ export default function AdminPage({
                       </span>
                       <span
                         className={`px-2.5 py-0.5 rounded text-[11px] font-bold border ${getStatusBadge(
-                          item.status
+                          item.status,
                         )}`}
                       >
                         {item.status}
                       </span>
                     </div>
                     <span className="text-xs text-slate-700 font-medium">
-                      {item.sender?.city || 'Origin'} →{' '}
-                      {item.receiver?.city || 'Destination'}
+                      {item.sender?.city || "Origin"} →{" "}
+                      {item.receiver?.city || "Destination"}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      {item.packageDetails?.description || 'Parcel'} (
-                      {item.packageDetails?.weight || 'N/A'})
+                      {item.packageDetails?.description || "Parcel"} (
+                      {item.packageDetails?.weight || "N/A"})
                     </span>
                   </button>
                 );
@@ -393,7 +450,7 @@ export default function AdminPage({
         <div className="w-full lg:w-3/5 bg-white rounded-md border border-slate-200 p-6 flex flex-col gap-6">
           {!activeShipment ? (
             <p className="py-8 text-center text-sm font-medium text-slate-600">
-              Select a consignment from the list to update its status.
+              Select a consignment from the list to update or delete it.
             </p>
           ) : (
             <>
@@ -405,25 +462,45 @@ export default function AdminPage({
                     </span>
                     <span
                       className={`px-2.5 py-0.5 rounded text-xs font-bold border ${getStatusBadge(
-                        activeShipment.status
+                        activeShipment.status,
                       )}`}
                     >
                       {activeShipment.status}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500">
-                    {activeShipment.sender?.name} ({activeShipment.sender?.city})
-                    → {activeShipment.receiver?.name} (
+                    {activeShipment.sender?.name} ({activeShipment.sender?.city}
+                    ) → {activeShipment.receiver?.name} (
                     {activeShipment.receiver?.city})
                   </p>
                 </div>
 
-                <Link
-                  to={`/track?id=${activeShipment.trackingId}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#4D148C] hover:underline shrink-0"
-                >
-                  View Public Tracker <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
+                <div className="flex items-center gap-4 shrink-0">
+                  <Link
+                    to={`/track?id=${activeShipment.trackingId}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#4D148C] hover:underline"
+                  >
+                    View Public Tracker <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+
+                  <button
+                    type="button"
+                    disabled={deletingId === activeShipment.trackingId}
+                    onClick={() => handleDeleteClick(activeShipment.trackingId)}
+                    className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider disabled:opacity-50 cursor-pointer ${
+                      confirmDeleteId === activeShipment.trackingId
+                        ? "text-white bg-red-600 hover:bg-red-700 px-2.5 py-1 rounded"
+                        : "text-red-600 hover:text-red-700"
+                    }`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {deletingId === activeShipment.trackingId
+                      ? "Deleting..."
+                      : confirmDeleteId === activeShipment.trackingId
+                        ? "Confirm Delete"
+                        : "Delete"}
+                  </button>
+                </div>
               </div>
 
               {savedMessage && (
@@ -440,7 +517,10 @@ export default function AdminPage({
                 </div>
               )}
 
-              <form onSubmit={handleUpdateSubmit} className="flex flex-col gap-4">
+              <form
+                onSubmit={handleUpdateSubmit}
+                className="flex flex-col gap-4"
+              >
                 <div className="flex flex-col sm:flex-row gap-4">
                   <div className="flex-1 flex flex-col gap-1.5">
                     <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -497,7 +577,7 @@ export default function AdminPage({
                     className="w-full sm:w-auto bg-[#FF6600] hover:bg-[#e65c00] disabled:opacity-60 text-white font-bold uppercase tracking-wider text-xs px-7 py-3 rounded transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     <PackageCheck className="w-4 h-4" />
-                    {updatingStatus ? 'Saving...' : 'Post Status Update'}
+                    {updatingStatus ? "Saving..." : "Post Status Update"}
                   </button>
                 </div>
               </form>
@@ -699,7 +779,9 @@ export default function AdminPage({
               </span>
               <div className="flex flex-row gap-3">
                 <div className="flex-1 flex flex-col gap-1">
-                  <span className="text-[11px] text-slate-500">EUR (€) Rate</span>
+                  <span className="text-[11px] text-slate-500">
+                    EUR (€) Rate
+                  </span>
                   <input
                     required
                     type="number"
@@ -713,7 +795,9 @@ export default function AdminPage({
                   />
                 </div>
                 <div className="flex-1 flex flex-col gap-1">
-                  <span className="text-[11px] text-slate-500">GBP (£) Rate</span>
+                  <span className="text-[11px] text-slate-500">
+                    GBP (£) Rate
+                  </span>
                   <input
                     required
                     type="number"
@@ -736,7 +820,7 @@ export default function AdminPage({
               disabled={savingPricing}
               className="w-full sm:w-auto bg-[#4D148C] hover:bg-[#3d0f70] disabled:opacity-60 text-white font-bold uppercase tracking-wider text-xs px-7 py-3 rounded transition cursor-pointer"
             >
-              {savingPricing ? 'Saving Rules...' : 'Save Pricing Rules'}
+              {savingPricing ? "Saving Rules..." : "Save Pricing Rules"}
             </button>
           </div>
         </form>
