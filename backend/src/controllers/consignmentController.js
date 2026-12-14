@@ -106,17 +106,39 @@ function calculateBilling({
     lengthCm * perCmRateUsd +
     (lengthCm > oversizeThresholdCm ? oversizeFeeUsd : 0);
 
-  const subtotalUsd = serviceBaseUsd + weightFeeUsd + lengthFeeUsd;
+  const roundMoney = (val) => Number((val * currency.rate).toFixed(2));
+
+  const rawExtraFees = Array.isArray(activeConfig.extraFees)
+    ? activeConfig.extraFees
+    : [];
+
+  const activeExtraFees = rawExtraFees.filter(
+    (fee) => fee && fee.active !== false && String(fee.label || "").trim(),
+  );
+
+  const extraFeesUsd = activeExtraFees.reduce(
+    (sum, fee) => sum + Math.max(0, parseNumericValue(fee.amountUsd)),
+    0,
+  );
+
+  const appliedExtraFees = activeExtraFees.map((fee) => ({
+    id: fee.id || fee.label.trim().toLowerCase().replace(/\s+/g, "-"),
+    label: fee.label.trim(),
+    amount: roundMoney(Math.max(0, parseNumericValue(fee.amountUsd))),
+  }));
+
+  const subtotalUsd =
+    serviceBaseUsd + weightFeeUsd + lengthFeeUsd + extraFeesUsd;
   const taxUsd = subtotalUsd * (taxRatePercent / 100);
   const totalUsd = subtotalUsd + taxUsd;
-
-  const roundMoney = (val) => Number((val * currency.rate).toFixed(2));
 
   return {
     currency,
     baseFee: roundMoney(serviceBaseUsd),
     weightFee: roundMoney(weightFeeUsd),
     lengthFee: roundMoney(lengthFeeUsd),
+    appliedExtraFees,
+    extraFeesTotal: roundMoney(extraFeesUsd),
     subtotal: roundMoney(subtotalUsd),
     taxRatePercent: Number(Number(taxRatePercent).toFixed(1)),
     tax: roundMoney(taxUsd),
@@ -253,131 +275,131 @@ export async function createConsignment(req, res, next) {
       ],
     });
 
-  //   // Send consignment receipt through Brevo
-  //   const emailResult = await sendEmail({
-  //     to: consignment.receiver.email,
+    //   // Send consignment receipt through Brevo
+    //   const emailResult = await sendEmail({
+    //     to: consignment.receiver.email,
 
-  //     customerName: consignment.receiver.name,
+    //     customerName: consignment.receiver.name,
 
-  //     subject: `Shipora - Consignment Receipt (${consignment.trackingId})`,
+    //     subject: `Shipora - Consignment Receipt (${consignment.trackingId})`,
 
-  //     htmlContent: `
-  //   <div style="
-  //     font-family: Arial, sans-serif;
-  //     max-width: 600px;
-  //     margin: auto;
-  //     padding: 25px;
-  //     color: #333;
-  //     border: 1px solid #eee;
-  //     border-radius: 10px;
-  //   ">
+    //     htmlContent: `
+    //   <div style="
+    //     font-family: Arial, sans-serif;
+    //     max-width: 600px;
+    //     margin: auto;
+    //     padding: 25px;
+    //     color: #333;
+    //     border: 1px solid #eee;
+    //     border-radius: 10px;
+    //   ">
 
-  //     <h2 style="color: #2563eb;">
-  //       SHIPORA
-  //     </h2>
+    //     <h2 style="color: #2563eb;">
+    //       SHIPORA
+    //     </h2>
 
-  //     <h3>Consignment Received Successfully!</h3>
+    //     <h3>Consignment Received Successfully!</h3>
 
-  //     <p>Hello ${escapeHtml(consignment.receiver.name)},</p>
+    //     <p>Hello ${escapeHtml(consignment.receiver.name)},</p>
 
-  //     <p>
-  //       Thank you for choosing Shipora.
-  //       Your consignment has been successfully registered.
-  //     </p>
+    //     <p>
+    //       Thank you for choosing Shipora.
+    //       Your consignment has been successfully registered.
+    //     </p>
 
-  //     <div style="
-  //       background: #f1f5f9;
-  //       padding: 15px;
-  //       border-radius: 8px;
-  //       margin: 20px 0;
-  //     ">
+    //     <div style="
+    //       background: #f1f5f9;
+    //       padding: 15px;
+    //       border-radius: 8px;
+    //       margin: 20px 0;
+    //     ">
 
-  //       <h3>Consignment Details</h3>
+    //       <h3>Consignment Details</h3>
 
-  //       <p>
-  //         <strong>Tracking ID:</strong>
-  //         ${escapeHtml(consignment.trackingId)}
-  //       </p>
+    //       <p>
+    //         <strong>Tracking ID:</strong>
+    //         ${escapeHtml(consignment.trackingId)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Sender:</strong>
-  //         ${escapeHtml(consignment.sender.name)}
-  //       </p>
+    //       <p>
+    //         <strong>Sender:</strong>
+    //         ${escapeHtml(consignment.sender.name)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Receiver:</strong>
-  //         ${escapeHtml(consignment.receiver.name)}
-  //       </p>
+    //       <p>
+    //         <strong>Receiver:</strong>
+    //         ${escapeHtml(consignment.receiver.name)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Package:</strong>
-  //         ${escapeHtml(consignment.packageDetails.description)}
-  //       </p>
+    //       <p>
+    //         <strong>Package:</strong>
+    //         ${escapeHtml(consignment.packageDetails.description)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Weight:</strong>
-  //         ${escapeHtml(consignment.packageDetails.weight)}
-  //       </p>
+    //       <p>
+    //         <strong>Weight:</strong>
+    //         ${escapeHtml(consignment.packageDetails.weight)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Length:</strong>
-  //         ${escapeHtml(consignment.packageDetails.length)}
-  //       </p>
+    //       <p>
+    //         <strong>Length:</strong>
+    //         ${escapeHtml(consignment.packageDetails.length)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Shipping Service:</strong>
-  //         ${escapeHtml(consignment.packageDetails.serviceType)}
-  //       </p>
+    //       <p>
+    //         <strong>Shipping Service:</strong>
+    //         ${escapeHtml(consignment.packageDetails.serviceType)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Estimated Delivery:</strong>
-  //         ${escapeHtml(consignment.estimatedDelivery)}
-  //       </p>
+    //       <p>
+    //         <strong>Estimated Delivery:</strong>
+    //         ${escapeHtml(consignment.estimatedDelivery)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Total Amount:</strong>
-  //         ${escapeHtml(consignment.billing.currency.symbol)}${consignment.billing.total.toFixed(2)}
-  //         ${escapeHtml(consignment.billing.currency.code)}
-  //       </p>
+    //       <p>
+    //         <strong>Total Amount:</strong>
+    //         ${escapeHtml(consignment.billing.currency.symbol)}${consignment.billing.total.toFixed(2)}
+    //         ${escapeHtml(consignment.billing.currency.code)}
+    //       </p>
 
-  //       <p>
-  //         <strong>Status:</strong>
-  //         ${escapeHtml(consignment.status)}
-  //       </p>
+    //       <p>
+    //         <strong>Status:</strong>
+    //         ${escapeHtml(consignment.status)}
+    //       </p>
 
-  //     </div>
+    //     </div>
 
-  //     <p>
-  //       You can use your tracking ID to monitor your shipment
-  //       through our tracking platform.
-  //     </p>
+    //     <p>
+    //       You can use your tracking ID to monitor your shipment
+    //       through our tracking platform.
+    //     </p>
 
-  //     <p>Thank you for trusting Shipora!</p>
+    //     <p>Thank you for trusting Shipora!</p>
 
-  //     <p>
-  //       Best Regards,<br/>
-  //       <strong>Shipora Customer Support</strong>
-  //     </p>
+    //     <p>
+    //       Best Regards,<br/>
+    //       <strong>Shipora Customer Support</strong>
+    //     </p>
 
-  //     <hr/>
+    //     <hr/>
 
-  //     <p style="font-size: 12px; color: #888;">
-  //       This is an automated email from Shipora.
-  //       Please do not reply directly to this message.
-  //     </p>
+    //     <p style="font-size: 12px; color: #888;">
+    //       This is an automated email from Shipora.
+    //       Please do not reply directly to this message.
+    //     </p>
 
-  //   </div>
-  // `,
-  //   });
+    //   </div>
+    // `,
+    //   });
 
-  //   if (!emailResult.success) {
-  //     console.error(
-  //       "Consignment saved, but receipt email failed:",
-  //       emailResult.error,
-  //     );
-  //   } else {
-  //     console.log(`Consignment receipt sent for ${consignment.trackingId}`);
-  //   }
+    //   if (!emailResult.success) {
+    //     console.error(
+    //       "Consignment saved, but receipt email failed:",
+    //       emailResult.error,
+    //     );
+    //   } else {
+    //     console.log(`Consignment receipt sent for ${consignment.trackingId}`);
+    //   }
 
     return res.status(201).json(consignment);
   } catch (err) {

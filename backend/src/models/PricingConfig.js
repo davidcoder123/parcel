@@ -1,10 +1,36 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
+
+const extraFeeSchema = new mongoose.Schema(
+  {
+    id: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    amountUsd: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+    active: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { _id: false },
+);
 
 const pricingConfigSchema = new mongoose.Schema(
   {
     key: {
       type: String,
-      default: 'default',
+      default: "default",
       unique: true,
       index: true,
     },
@@ -40,17 +66,26 @@ const pricingConfigSchema = new mongoose.Schema(
       default: 7.5,
     },
     serviceBaseUsd: {
-      'Priority Overnight': { type: Number, required: true, min: 0, default: 25 },
-      'Standard Express': { type: Number, required: true, min: 0, default: 15 },
-      'Same-Day Freight': { type: Number, required: true, min: 0, default: 40 },
+      "Priority Overnight": {
+        type: Number,
+        required: true,
+        min: 0,
+        default: 25,
+      },
+      "Standard Express": { type: Number, required: true, min: 0, default: 15 },
+      "Same-Day Freight": { type: Number, required: true, min: 0, default: 40 },
     },
     currencyRates: {
       USD: { type: Number, required: true, min: 0.0001, default: 1 },
       EUR: { type: Number, required: true, min: 0.0001, default: 0.92 },
       GBP: { type: Number, required: true, min: 0.0001, default: 0.79 },
     },
+    extraFees: {
+      type: [extraFeeSchema],
+      default: [],
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export default mongoose.model('PricingConfig', pricingConfigSchema);
+export default mongoose.model("PricingConfig", pricingConfigSchema);

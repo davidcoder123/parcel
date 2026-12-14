@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Trash2,
   CalendarClock,
+  Plus,
 } from "lucide-react";
 import { defaultPricingConfig } from "../data/mockShipments";
 
@@ -40,6 +41,7 @@ const FALLBACK_PRICING = defaultPricingConfig || {
     EUR: 0.92,
     GBP: 0.79,
   },
+  extraFees: [],
 };
 
 function toDatetimeLocalValue(date = new Date()) {
@@ -63,6 +65,14 @@ function formatCustomTimestamp(datetimeLocalStr) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function createFeeId(label = "fee") {
+  const slug = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${slug || "fee"}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export default function AdminPage({
@@ -106,6 +116,11 @@ export default function AdminPage({
     eurRate: String(FALLBACK_PRICING.currencyRates.EUR),
     gbpRate: String(FALLBACK_PRICING.currencyRates.GBP),
   });
+
+  const [extraFees, setExtraFees] = useState([]);
+  const [newFeeLabel, setNewFeeLabel] = useState("");
+  const [newFeeAmountUsd, setNewFeeAmountUsd] = useState("");
+
   const [pricingSavedMsg, setPricingSavedMsg] = useState("");
   const [pricingError, setPricingError] = useState("");
   const [savingPricing, setSavingPricing] = useState(false);
@@ -142,6 +157,17 @@ export default function AdminPage({
       eurRate: String(rates.EUR ?? FALLBACK_PRICING.currencyRates.EUR),
       gbpRate: String(rates.GBP ?? FALLBACK_PRICING.currencyRates.GBP),
     });
+
+    setExtraFees(
+      Array.isArray(cfg.extraFees)
+        ? cfg.extraFees.map((fee, idx) => ({
+            id: fee.id || createFeeId(fee.label || `fee-${idx}`),
+            label: fee.label || "",
+            amountUsd: String(fee.amountUsd ?? 0),
+            active: fee.active !== false,
+          }))
+        : [],
+    );
   }, [pricingConfig]);
 
   const filteredShipments = useMemo(() => {
@@ -254,11 +280,48 @@ export default function AdminPage({
     }
   };
 
+  const handleAddExtraFee = () => {
+    const cleanLabel = newFeeLabel.trim();
+    const parsedAmount = parseFloat(newFeeAmountUsd);
+    if (!cleanLabel || Number.isNaN(parsedAmount) || parsedAmount < 0) return;
+
+    setExtraFees((prev) => [
+      ...prev,
+      {
+        id: createFeeId(cleanLabel),
+        label: cleanLabel,
+        amountUsd: String(parsedAmount),
+        active: true,
+      },
+    ]);
+    setNewFeeLabel("");
+    setNewFeeAmountUsd("");
+  };
+
+  const handleExtraFeeChange = (id, field, value) => {
+    setExtraFees((prev) =>
+      prev.map((fee) => (fee.id === id ? { ...fee, [field]: value } : fee)),
+    );
+  };
+
+  const handleRemoveExtraFee = (id) => {
+    setExtraFees((prev) => prev.filter((fee) => fee.id !== id));
+  };
+
   const handleSavePricingRules = async (e) => {
     e.preventDefault();
     setSavingPricing(true);
     setPricingSavedMsg("");
     setPricingError("");
+
+    const normalizedExtraFees = extraFees
+      .map((fee) => ({
+        id: fee.id || createFeeId(fee.label),
+        label: String(fee.label || "").trim(),
+        amountUsd: Math.max(0, parseFloat(fee.amountUsd) || 0),
+        active: fee.active !== false,
+      }))
+      .filter((fee) => fee.label.length > 0);
 
     const updatedConfig = {
       perKgRateUsd: Math.max(0, parseFloat(rateForm.perKgRateUsd) || 0),
@@ -291,6 +354,7 @@ export default function AdminPage({
         EUR: Math.max(0.0001, parseFloat(rateForm.eurRate) || 0.92),
         GBP: Math.max(0.0001, parseFloat(rateForm.gbpRate) || 0.79),
       },
+      extraFees: normalizedExtraFees,
     };
 
     try {
@@ -304,7 +368,9 @@ export default function AdminPage({
           2,
         )}/kg, $${Number(saved.perCmRateUsd).toFixed(2)}/cm, ${
           saved.taxRatePercent
-        }% tax).`,
+        }% tax, ${normalizedExtraFees.length} extra ${
+          normalizedExtraFees.length === 1 ? "fee" : "fees"
+        }).`,
       );
     } catch (err) {
       setPricingError(err.message || "Could not save pricing rules.");
@@ -349,7 +415,7 @@ export default function AdminPage({
             <Search className="w-4 h-4 text-slate-400 left-3.5 absolute pointer-events-none" />
             <input
               type="text"
-              placeholder="Search by Tracking ID (e.g. FDX-849201) or city..."
+              placeholder="Search by Tracking ID or city..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-9 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
@@ -648,11 +714,11 @@ export default function AdminPage({
           <Sliders className="w-5 h-5 text-[#4D148C]" />
           <div className="flex flex-col">
             <h2 className="text-lg font-bold text-slate-900">
-              Pricing Rules: Weight, Length & Tax
+              Pricing Rules: Weight, Length, Extra Fees & Tax
             </h2>
             <p className="text-xs text-slate-500">
-              Base rates are entered in USD ($) and converted automatically to
-              EUR (€) and GBP (£).
+              Base rates and extra fees are entered in USD ($) and converted
+              automatically to EUR (€) and GBP (£).
             </p>
           </div>
         </div>
@@ -868,6 +934,109 @@ export default function AdminPage({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Extra Fees Builder (Shown on Invoice) */}
+          <div className="pt-4 border-t border-slate-200 flex flex-col gap-3.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
+                Extra Fees (Shown on Invoice)
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Add any number of custom surcharges in USD ($). Each active fee
+                appears as its own line item on generated Shipora invoices.
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                placeholder="Fee label (e.g. Customs Clearance, Insurance)"
+                value={newFeeLabel}
+                onChange={(e) => setNewFeeLabel(e.target.value)}
+                className="flex-1 px-3.5 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+              />
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Price USD ($)"
+                value={newFeeAmountUsd}
+                onChange={(e) => setNewFeeAmountUsd(e.target.value)}
+                className="sm:w-40 px-3.5 py-2 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
+              />
+              <button
+                type="button"
+                onClick={handleAddExtraFee}
+                className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Fee
+              </button>
+            </div>
+
+            {extraFees.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {extraFees.map((fee) => (
+                  <div
+                    key={fee.id}
+                    className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded border border-slate-200 bg-slate-50/70"
+                  >
+                    <input
+                      type="text"
+                      aria-label="Extra fee label"
+                      value={fee.label}
+                      onChange={(e) =>
+                        handleExtraFeeChange(fee.id, "label", e.target.value)
+                      }
+                      className="flex-1 px-3 py-1.5 rounded border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#4D148C]"
+                    />
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono text-slate-500">
+                        $ USD
+                      </span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        aria-label="Extra fee price in USD"
+                        value={fee.amountUsd}
+                        onChange={(e) =>
+                          handleExtraFeeChange(
+                            fee.id,
+                            "amountUsd",
+                            e.target.value,
+                          )
+                        }
+                        className="w-28 px-3 py-1.5 rounded border border-slate-300 text-sm font-mono bg-white focus:outline-none focus:border-[#4D148C]"
+                      />
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={fee.active !== false}
+                        onChange={(e) =>
+                          handleExtraFeeChange(
+                            fee.id,
+                            "active",
+                            e.target.checked,
+                          )
+                        }
+                        className="rounded border-slate-300 text-[#4D148C] focus:ring-[#4D148C]"
+                      />
+                      <span>Active</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveExtraFee(fee.id)}
+                      className="text-xs font-bold uppercase tracking-wider text-red-600 hover:text-red-700 px-2 py-1 cursor-pointer self-end sm:self-center"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end">

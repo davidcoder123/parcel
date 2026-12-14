@@ -17,6 +17,33 @@ export async function getPricingConfig(_req, res, next) {
   }
 }
 
+function normalizeExtraFees(rawExtraFees, fallbackExtraFees = []) {
+  if (!Array.isArray(rawExtraFees)) {
+    return fallbackExtraFees;
+  }
+
+  return rawExtraFees
+    .map((fee, idx) => {
+      const label = String(fee?.label || "").trim();
+      const amountNum = Number(fee?.amountUsd);
+      const safeAmount =
+        Number.isFinite(amountNum) && amountNum >= 0 ? amountNum : 0;
+      const rawId = typeof fee?.id === "string" ? fee.id.trim() : "";
+      const slug = label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      return {
+        id: rawId || `${slug || "fee"}-${idx + 1}`,
+        label,
+        amountUsd: safeAmount,
+        active: fee?.active !== false,
+      };
+    })
+    .filter((fee) => fee.label.length > 0);
+}
+
 export async function updatePricingConfig(req, res, next) {
   try {
     const {
@@ -27,6 +54,7 @@ export async function updatePricingConfig(req, res, next) {
       taxRatePercent,
       serviceBaseUsd,
       currencyRates,
+      extraFees,
     } = req.body;
 
     const current = await getOrCreatePricingConfig();
@@ -77,6 +105,7 @@ export async function updatePricingConfig(req, res, next) {
             ? Math.max(0.0001, Number(currencyRates.GBP))
             : current.currencyRates.GBP,
       },
+      extraFees: normalizeExtraFees(extraFees, current.extraFees || []),
     };
 
     const updated = await PricingConfig.findOneAndUpdate(

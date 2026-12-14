@@ -20,6 +20,13 @@ import {
 } from "./api/swiftexApi";
 
 function normalizePricingConfig(rawConfig) {
+  const fallbackFees = Array.isArray(defaultPricingConfig?.extraFees)
+    ? defaultPricingConfig.extraFees
+    : [];
+  const rawFees = Array.isArray(rawConfig?.extraFees)
+    ? rawConfig.extraFees
+    : fallbackFees;
+
   return {
     ...defaultPricingConfig,
     ...(rawConfig || {}),
@@ -31,6 +38,7 @@ function normalizePricingConfig(rawConfig) {
       ...defaultPricingConfig.currencyRates,
       ...(rawConfig?.currencyRates || {}),
     },
+    extraFees: rawFees,
   };
 }
 

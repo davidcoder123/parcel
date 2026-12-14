@@ -27,6 +27,181 @@ const PUBLIC_APP_URL = (
   import.meta.env.VITE_APP_URL || window.location.origin
 ).replace(/\/+$/, "");
 
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (char) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[char] || char;
+  });
+}
+
+function formatCurrencyAmount(amount, currencyObj = CURRENCY_META.USD) {
+  const symbol = currencyObj?.symbol || "$";
+  return `${symbol}${Number(amount || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function buildInvoiceEmailContent(consignment, currencyObj, trackingUrl) {
+  const billing = consignment.billing || {};
+  const money = (amount) => formatCurrencyAmount(amount, currencyObj);
+  const extraFees = Array.isArray(billing.appliedExtraFees)
+    ? billing.appliedExtraFees
+    : [];
+
+  const extraFeeRowsHtml = extraFees
+    .map(
+      (fee) => `
+      <tr>
+        <td style="padding: 6px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">
+          ${escapeHtml(fee.label)}
+        </td>
+        <td style="padding: 6px 0; color: #0f172a; font-family: monospace; text-align: right; border-bottom: 1px solid #f1f5f9;">
+          ${escapeHtml(money(fee.amount))}
+        </td>
+      </tr>
+    `,
+    )
+    .join("");
+
+  const extraFeeLinesText = extraFees
+    .map((fee) => `- ${fee.label}: ${money(fee.amount)}`)
+    .join("\n");
+
+  const invoiceHtml = `
+    <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 18px; background: #ffffff; color: #0f172a; font-size: 13px; line-height: 1.5;">
+      <table style="width: 100%; border-collapse: collapse; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px;">
+        <tr>
+          <td style="vertical-align: top;">
+            <strong style="color: #4D148C; font-size: 16px;">Shipora Official Waybill &amp; Invoice</strong><br />
+            <span style="color: #64748b; font-size: 12px;">Est. Delivery: ${escapeHtml(consignment.estimatedDelivery || "TBD")} &bull; Currency: ${escapeHtml(currencyObj.code)}</span>
+          </td>
+          <td style="vertical-align: top; text-align: right;">
+            <span style="color: #64748b; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;">Tracking Number</span><br />
+            <strong style="font-family: monospace; color: #4D148C; font-size: 15px;">${escapeHtml(consignment.trackingId)}</strong>
+          </td>
+        </tr>
+      </table>
+
+      <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
+        <tr>
+          <td style="width: 33%; vertical-align: top; padding: 0 8px 12px 0;">
+            <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; color: #94a3b8;">Shipper / Origin</div>
+            <div style="font-weight: bold; color: #0f172a;">${escapeHtml(consignment.sender?.name || "")}</div>
+            <div style="color: #475569; font-size: 12px;">${escapeHtml(consignment.sender?.city || "")}</div>
+            <div style="color: #64748b; font-size: 12px;">${escapeHtml(consignment.sender?.phone || "")}</div>
+          </td>
+          <td style="width: 33%; vertical-align: top; padding: 0 8px 12px 0;">
+            <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; color: #94a3b8;">Consignee / Destination</div>
+            <div style="font-weight: bold; color: #0f172a;">${escapeHtml(consignment.receiver?.name || "")}</div>
+            <div style="color: #475569; font-size: 12px;">${escapeHtml(consignment.receiver?.city || "")}</div>
+            <div style="color: #64748b; font-size: 12px;">${escapeHtml(consignment.receiver?.phone || "")}</div>
+            ${
+              consignment.receiver?.email
+                ? `<div style="color: #64748b; font-size: 12px;">${escapeHtml(consignment.receiver.email)}</div>`
+                : ""
+            }
+          </td>
+          <td style="width: 34%; vertical-align: top; padding: 0 0 12px 0;">
+            <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; color: #94a3b8;">Parcel Specifications</div>
+            <div style="font-weight: bold; color: #0f172a;">${escapeHtml(consignment.packageDetails?.serviceType || "")}</div>
+            <div style="color: #475569; font-size: 12px;">${escapeHtml(consignment.packageDetails?.description || "")}</div>
+            <div style="color: #475569; font-family: monospace; font-size: 12px;">Weight: ${escapeHtml(consignment.packageDetails?.weight || "")} &bull; Length: ${escapeHtml(consignment.packageDetails?.length || "")}</div>
+          </td>
+        </tr>
+      </table>
+
+      <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #94a3b8; margin-bottom: 6px;">
+        Shipora Charges &amp; Tax Summary (${escapeHtml(currencyObj.code)})
+      </div>
+
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <tr>
+          <td style="padding: 6px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">
+            Service Base Rate (${escapeHtml(consignment.packageDetails?.serviceType || "")})
+          </td>
+          <td style="padding: 6px 0; font-family: monospace; text-align: right; border-bottom: 1px solid #f1f5f9;">
+            ${escapeHtml(money(billing.baseFee))}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">
+            Weight Charge (${escapeHtml(consignment.packageDetails?.weight || "")})
+          </td>
+          <td style="padding: 6px 0; font-family: monospace; text-align: right; border-bottom: 1px solid #f1f5f9;">
+            ${escapeHtml(money(billing.weightFee))}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">
+            Length / Handling Charge (${escapeHtml(consignment.packageDetails?.length || "")})
+          </td>
+          <td style="padding: 6px 0; font-family: monospace; text-align: right; border-bottom: 1px solid #f1f5f9;">
+            ${escapeHtml(money(billing.lengthFee))}
+          </td>
+        </tr>
+        ${extraFeeRowsHtml}
+        <tr>
+          <td style="padding: 8px 0 6px; font-weight: 600; border-top: 1px solid #cbd5e1;">
+            Subtotal
+          </td>
+          <td style="padding: 8px 0 6px; font-family: monospace; font-weight: 600; text-align: right; border-top: 1px solid #cbd5e1;">
+            ${escapeHtml(money(billing.subtotal))}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #475569;">
+            VAT / Logistics Tax (${escapeHtml(String(billing.taxRatePercent ?? 0))}%)
+          </td>
+          <td style="padding: 6px 0; font-family: monospace; text-align: right;">
+            ${escapeHtml(money(billing.tax))}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 10px 0 4px; font-weight: 800; font-size: 15px; border-top: 2px solid #0f172a;">
+            Total (${escapeHtml(currencyObj.code)})
+          </td>
+          <td style="padding: 10px 0 4px; font-family: monospace; font-weight: 800; font-size: 16px; color: #4D148C; text-align: right; border-top: 2px solid #0f172a;">
+            ${escapeHtml(money(billing.total))}
+          </td>
+        </tr>
+      </table>
+
+      <p style="margin: 14px 0 0; font-size: 12px; color: #475569;">
+        Track your shipment: <a href="${escapeHtml(trackingUrl)}" style="color: #FF6600; font-weight: bold;">${escapeHtml(trackingUrl)}</a>
+      </p>
+    </div>
+  `.trim();
+
+  const invoiceText = [
+    `SHIPORA OFFICIAL WAYBILL & INVOICE`,
+    `Tracking Number: ${consignment.trackingId}`,
+    `Est. Delivery: ${consignment.estimatedDelivery || "TBD"}`,
+    `Shipper: ${consignment.sender?.name || ""} (${consignment.sender?.city || ""}) - ${consignment.sender?.phone || ""}`,
+    `Consignee: ${consignment.receiver?.name || ""} (${consignment.receiver?.city || ""}) - ${consignment.receiver?.phone || ""}`,
+    `Parcel: ${consignment.packageDetails?.description || ""} (${consignment.packageDetails?.serviceType || ""}, ${consignment.packageDetails?.weight || ""}, ${consignment.packageDetails?.length || ""})`,
+    `--- Charges (${currencyObj.code}) ---`,
+    `Service Base Rate: ${money(billing.baseFee)}`,
+    `Weight Charge: ${money(billing.weightFee)}`,
+    `Length / Handling Charge: ${money(billing.lengthFee)}`,
+    extraFeeLinesText,
+    `Subtotal: ${money(billing.subtotal)}`,
+    `VAT / Logistics Tax (${billing.taxRatePercent ?? 0}%): ${money(billing.tax)}`,
+    `Total (${currencyObj.code}): ${money(billing.total)}`,
+    `Track Online: ${trackingUrl}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return { invoiceHtml, invoiceText };
+}
+
 export default function ShipPage({
   onAddShipment,
   pricingConfig = defaultPricingConfig,
@@ -44,6 +219,11 @@ export default function ShipPage({
       ...defaultPricingConfig.currencyRates,
       ...(pricingConfig?.currencyRates || {}),
     },
+    extraFees: Array.isArray(pricingConfig?.extraFees)
+      ? pricingConfig.extraFees
+      : Array.isArray(defaultPricingConfig?.extraFees)
+        ? defaultPricingConfig.extraFees
+        : [],
   };
 
   const [formData, setFormData] = useState({
@@ -84,18 +264,35 @@ export default function ShipPage({
       lengthNum * (Number(safePricing.perCmRateUsd) || 0) +
       (isOversize ? Number(safePricing.oversizeFeeUsd) || 0 : 0);
 
-    const subtotalUsd = baseUsd + weightFeeUsd + lengthFeeUsd;
+    const convert = (usdAmount) => Number((usdAmount * rate).toFixed(2));
+
+    const activeExtraFees = safePricing.extraFees.filter(
+      (fee) => fee && fee.active !== false && String(fee.label || "").trim(),
+    );
+
+    const extraFeesUsd = activeExtraFees.reduce(
+      (sum, fee) => sum + Math.max(0, parseFloat(fee.amountUsd) || 0),
+      0,
+    );
+
+    const appliedExtraFees = activeExtraFees.map((fee, idx) => ({
+      id: fee.id || `${fee.label.trim()}-${idx}`,
+      label: fee.label.trim(),
+      amount: convert(Math.max(0, parseFloat(fee.amountUsd) || 0)),
+    }));
+
+    const subtotalUsd = baseUsd + weightFeeUsd + lengthFeeUsd + extraFeesUsd;
     const taxRatePercent = Number(safePricing.taxRatePercent) || 0;
     const taxUsd = subtotalUsd * (taxRatePercent / 100);
     const totalUsd = subtotalUsd + taxUsd;
-
-    const convert = (usdAmount) => Number((usdAmount * rate).toFixed(2));
 
     return {
       currency: { ...meta, rate },
       baseFee: convert(baseUsd),
       weightFee: convert(weightFeeUsd),
       lengthFee: convert(lengthFeeUsd),
+      appliedExtraFees,
+      extraFeesTotal: convert(extraFeesUsd),
       subtotal: convert(subtotalUsd),
       taxRatePercent,
       tax: convert(taxUsd),
@@ -111,10 +308,7 @@ export default function ShipPage({
   ]);
 
   const formatMoney = (amount, currencyObj = pricing.currency) =>
-    `${currencyObj.symbol}${Number(amount || 0).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+    formatCurrencyAmount(amount, currencyObj);
 
   const sendConfirmationEmail = async (savedConsignment) => {
     if (!savedConsignment?.receiver?.email) return;
@@ -136,6 +330,20 @@ export default function ShipPage({
       billingCurrency,
     );
 
+    const extraFeesSummary = Array.isArray(
+      savedConsignment.billing?.appliedExtraFees,
+    )
+      ? savedConsignment.billing.appliedExtraFees
+          .map((f) => `${f.label}: ${formatMoney(f.amount, billingCurrency)}`)
+          .join(", ")
+      : "";
+
+    const { invoiceHtml, invoiceText } = buildInvoiceEmailContent(
+      savedConsignment,
+      billingCurrency,
+      trackingUrl,
+    );
+
     setEmailStatus("sending");
     try {
       await emailjs.send(
@@ -149,11 +357,40 @@ export default function ShipPage({
           tracking_url: trackingUrl,
           sender_name: savedConsignment.sender?.name,
           sender_city: savedConsignment.sender?.city,
+          sender_phone: savedConsignment.sender?.phone,
           receiver_city: savedConsignment.receiver?.city,
+          receiver_phone: savedConsignment.receiver?.phone,
+          package_description: savedConsignment.packageDetails?.description,
+          package_weight: savedConsignment.packageDetails?.weight,
+          package_length: savedConsignment.packageDetails?.length,
           service_type: savedConsignment.packageDetails?.serviceType,
           estimated_delivery: savedConsignment.estimatedDelivery,
+          base_fee: formatMoney(
+            savedConsignment.billing?.baseFee,
+            billingCurrency,
+          ),
+          weight_fee: formatMoney(
+            savedConsignment.billing?.weightFee,
+            billingCurrency,
+          ),
+          length_fee: formatMoney(
+            savedConsignment.billing?.lengthFee,
+            billingCurrency,
+          ),
+          extra_fees: extraFeesSummary,
+          subtotal: formatMoney(
+            savedConsignment.billing?.subtotal,
+            billingCurrency,
+          ),
+          tax_rate: savedConsignment.billing?.taxRatePercent,
+          tax_amount: formatMoney(
+            savedConsignment.billing?.tax,
+            billingCurrency,
+          ),
           total_paid: formattedTotal,
           currency: billingCurrency.code,
+          invoice_html: invoiceHtml,
+          invoice_text: invoiceText,
         },
         EMAILJS_PUBLIC_KEY,
       );
@@ -225,6 +462,10 @@ export default function ShipPage({
     window.print();
     document.title = previousTitle;
   };
+
+  const receiptExtraFees = Array.isArray(receiptData?.billing?.appliedExtraFees)
+    ? receiptData.billing.appliedExtraFees
+    : [];
 
   return (
     <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 flex flex-col gap-8">
@@ -364,6 +605,18 @@ export default function ShipPage({
               </span>
             </div>
 
+            {receiptExtraFees.map((fee, idx) => (
+              <div
+                key={fee.id || `${fee.label}-${idx}`}
+                className="flex items-center justify-between text-slate-600"
+              >
+                <span>{fee.label}</span>
+                <span className="font-mono">
+                  {formatMoney(fee.amount, receiptData.billing.currency)}
+                </span>
+              </div>
+            ))}
+
             <div className="flex items-center justify-between pt-2 border-t border-slate-200 font-medium text-slate-800">
               <span>Subtotal</span>
               <span className="font-mono">
@@ -408,14 +661,15 @@ export default function ShipPage({
                 <div className="flex items-center gap-2 text-xs text-emerald-700 font-medium">
                   <MailCheck className="w-4 h-4 shrink-0" />
                   <span>
-                    Confirmation email sent to {receiptData.receiver?.email}.
+                    Confirmation & full invoice sent to{" "}
+                    {receiptData.receiver?.email}.
                   </span>
                 </div>
               )}
               {emailStatus === "sending" && (
                 <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
                   <MailCheck className="w-4 h-4 shrink-0 animate-pulse" />
-                  <span>Sending confirmation email…</span>
+                  <span>Sending confirmation & full invoice email…</span>
                 </div>
               )}
               {emailStatus === "failed" && (
@@ -512,7 +766,7 @@ export default function ShipPage({
                 <input
                   required
                   type="text"
-                  placeholder="Origin City (e.g. Aba, NG)"
+                  placeholder="Origin City (e.g. Newyork, USA)"
                   value={formData.senderCity}
                   onChange={(e) =>
                     setFormData({ ...formData, senderCity: e.target.value })
@@ -558,7 +812,7 @@ export default function ShipPage({
                 <input
                   required
                   type="text"
-                  placeholder="Destination City (e.g. Abuja, NG)"
+                  placeholder="Destination City (e.g. Manchester, UK)"
                   value={formData.receiverCity}
                   onChange={(e) =>
                     setFormData({ ...formData, receiverCity: e.target.value })
@@ -699,6 +953,18 @@ export default function ShipPage({
               </span>
             </div>
 
+            {pricing.appliedExtraFees.map((fee, idx) => (
+              <div
+                key={fee.id || `${fee.label}-${idx}`}
+                className="flex items-center justify-between text-slate-600"
+              >
+                <span>{fee.label}</span>
+                <span className="font-mono font-medium">
+                  {formatMoney(fee.amount)}
+                </span>
+              </div>
+            ))}
+
             <div className="flex items-center justify-between pt-2.5 border-t border-slate-200 font-semibold text-slate-800">
               <span>Subtotal</span>
               <span className="font-mono">{formatMoney(pricing.subtotal)}</span>
@@ -718,8 +984,8 @@ export default function ShipPage({
           </div>
 
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Calculated from active admin rates for weight, length, and tax in{" "}
-            {pricing.currency.label}.
+            Calculated from active admin rates for weight, length, extra fees,
+            and tax in {pricing.currency.label}.
           </p>
         </aside>
       </div>
