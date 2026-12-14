@@ -15,9 +15,6 @@ export default function Footer() {
           <Link to="/track" className="hover:text-slate-800">
             Tracking
           </Link>
-          <Link to="/ship" className="hover:text-slate-800">
-            Ship Now
-          </Link>
           <Link to="/contact" className="hover:text-slate-800">
             Contact
           </Link>

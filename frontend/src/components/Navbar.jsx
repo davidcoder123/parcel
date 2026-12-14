@@ -32,9 +32,6 @@ export default function Navbar() {
           <NavLink to="/track" className={navLinkClass}>
             Tracking
           </NavLink>
-          <NavLink to="/ship" className={navLinkClass}>
-            Ship Now
-          </NavLink>
           <NavLink to="/contact" className={navLinkClass}>
             Contact
           </NavLink>
