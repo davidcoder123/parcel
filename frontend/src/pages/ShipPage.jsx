@@ -764,7 +764,7 @@ export default function ShipPage({
                 <input
                   required
                   type="text"
-                  placeholder="Origin City (e.g. Aba, NG)"
+                  placeholder="Origin City (e.g. Newyork, USA)"
                   value={formData.senderCity}
                   onChange={(e) =>
                     setFormData({ ...formData, senderCity: e.target.value })
@@ -810,7 +810,7 @@ export default function ShipPage({
                 <input
                   required
                   type="text"
-                  placeholder="Destination City (e.g. Abuja, NG)"
+                  placeholder="Destination City (e.g. London, UK)"
                   value={formData.receiverCity}
                   onChange={(e) =>
                     setFormData({ ...formData, receiverCity: e.target.value })

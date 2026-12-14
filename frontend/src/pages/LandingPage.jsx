@@ -89,7 +89,7 @@ export default function LandingPage({ shipments = [], loading = false }) {
       </section>
 
       {/* Quick Action Strip */}
-      <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 -mt-8">
+      {/* <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 -mt-8">
         <div className="bg-white rounded-md shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-11 h-11 rounded bg-purple-50 text-[#4D148C] flex items-center justify-center shrink-0">
@@ -112,7 +112,7 @@ export default function LandingPage({ shipments = [], loading = false }) {
             Create Consignment <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
-      </section>
+      </section> */}
 
       {/* Features */}
       <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-14 sm:py-20">
