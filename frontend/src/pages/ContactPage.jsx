@@ -114,7 +114,7 @@ export default function ContactPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1 flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <label className="text-[14px] font-bold uppercase tracking-wider text-slate-700">
                   Full Name
                 </label>
                 <input
