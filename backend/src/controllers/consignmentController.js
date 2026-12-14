@@ -45,7 +45,7 @@ function parseNumericValue(raw) {
 }
 
 function normalizeMeasurement(raw, unit) {
-  const num = parseNumericValue(raw);
+  const num = Math.max(0, parseNumericValue(raw));
   if (
     typeof raw === "string" &&
     raw.trim().toLowerCase().endsWith(unit.toLowerCase())
@@ -191,44 +191,34 @@ function defaultEstimatedDelivery(serviceType) {
 export async function createConsignment(req, res, next) {
   try {
     const {
-      sender,
-      receiver,
-      packageDetails,
+      sender = {},
+      receiver = {},
+      packageDetails = {},
       currency,
       estimatedDelivery,
       initialLocation,
-    } = req.body;
+    } = req.body || {};
 
-    if (
-      !sender?.name ||
-      !sender?.city ||
-      !sender?.phone ||
-      !receiver?.name ||
-      !receiver?.email ||
-      !receiver?.city ||
-      !receiver?.phone ||
-      !packageDetails?.description ||
-      !packageDetails?.weight ||
-      !packageDetails?.length
-    ) {
-      return res.status(400).json({
-        message:
-          "Sender, receiver, and package details (description, weight, length) are required.",
-      });
-    }
+    const normalizedSender = {
+      name: sender?.name?.trim() || "Walk-in Sender",
+      city: sender?.city?.trim() || "Origin Hub",
+      phone: sender?.phone?.trim() || "N/A",
+    };
 
-    const weightNum = parseNumericValue(packageDetails.weight);
-    const lengthNum = parseNumericValue(packageDetails.length);
+    const rawEmail = receiver?.email?.trim().toLowerCase() || "";
+    const normalizedReceiver = {
+      name: receiver?.name?.trim() || "Recipient",
+      ...(rawEmail ? { email: rawEmail } : {}),
+      city: receiver?.city?.trim() || "Destination Hub",
+      phone: receiver?.phone?.trim() || "N/A",
+    };
 
-    if (weightNum <= 0 || lengthNum <= 0) {
-      return res.status(400).json({
-        message: "Package weight and length must be greater than zero.",
-      });
-    }
+    const weightNum = Math.max(0, parseNumericValue(packageDetails?.weight));
+    const lengthNum = Math.max(0, parseNumericValue(packageDetails?.length));
+    const serviceType = packageDetails?.serviceType || "Priority Overnight";
 
     const pricingConfig = await getOrCreatePricingConfig();
     const trackingId = await generateUniqueTrackingId();
-    const serviceType = packageDetails.serviceType || "Priority Overnight";
     const selectedCurrencyCode = (
       currency?.code ||
       currency ||
@@ -246,17 +236,21 @@ export async function createConsignment(req, res, next) {
       config: pricingConfig,
     });
 
-    const originHub = (initialLocation || sender.city).trim();
+    const originHub = (
+      initialLocation ||
+      sender?.city ||
+      normalizedSender.city
+    ).trim();
     const timestamp = formatCheckpointTimestamp();
 
     const consignment = await Consignment.create({
       trackingId,
-      sender,
-      receiver,
+      sender: normalizedSender,
+      receiver: normalizedReceiver,
       packageDetails: {
-        description: packageDetails.description,
-        weight: normalizeMeasurement(packageDetails.weight, "kg"),
-        length: normalizeMeasurement(packageDetails.length, "cm"),
+        description: packageDetails?.description?.trim() || "General Parcel",
+        weight: normalizeMeasurement(weightNum, "kg"),
+        length: normalizeMeasurement(lengthNum, "cm"),
         serviceType,
       },
       billing,
@@ -274,132 +268,6 @@ export async function createConsignment(req, res, next) {
         },
       ],
     });
-
-    //   // Send consignment receipt through Brevo
-    //   const emailResult = await sendEmail({
-    //     to: consignment.receiver.email,
-
-    //     customerName: consignment.receiver.name,
-
-    //     subject: `Shipora - Consignment Receipt (${consignment.trackingId})`,
-
-    //     htmlContent: `
-    //   <div style="
-    //     font-family: Arial, sans-serif;
-    //     max-width: 600px;
-    //     margin: auto;
-    //     padding: 25px;
-    //     color: #333;
-    //     border: 1px solid #eee;
-    //     border-radius: 10px;
-    //   ">
-
-    //     <h2 style="color: #2563eb;">
-    //       SHIPORA
-    //     </h2>
-
-    //     <h3>Consignment Received Successfully!</h3>
-
-    //     <p>Hello ${escapeHtml(consignment.receiver.name)},</p>
-
-    //     <p>
-    //       Thank you for choosing Shipora.
-    //       Your consignment has been successfully registered.
-    //     </p>
-
-    //     <div style="
-    //       background: #f1f5f9;
-    //       padding: 15px;
-    //       border-radius: 8px;
-    //       margin: 20px 0;
-    //     ">
-
-    //       <h3>Consignment Details</h3>
-
-    //       <p>
-    //         <strong>Tracking ID:</strong>
-    //         ${escapeHtml(consignment.trackingId)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Sender:</strong>
-    //         ${escapeHtml(consignment.sender.name)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Receiver:</strong>
-    //         ${escapeHtml(consignment.receiver.name)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Package:</strong>
-    //         ${escapeHtml(consignment.packageDetails.description)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Weight:</strong>
-    //         ${escapeHtml(consignment.packageDetails.weight)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Length:</strong>
-    //         ${escapeHtml(consignment.packageDetails.length)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Shipping Service:</strong>
-    //         ${escapeHtml(consignment.packageDetails.serviceType)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Estimated Delivery:</strong>
-    //         ${escapeHtml(consignment.estimatedDelivery)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Total Amount:</strong>
-    //         ${escapeHtml(consignment.billing.currency.symbol)}${consignment.billing.total.toFixed(2)}
-    //         ${escapeHtml(consignment.billing.currency.code)}
-    //       </p>
-
-    //       <p>
-    //         <strong>Status:</strong>
-    //         ${escapeHtml(consignment.status)}
-    //       </p>
-
-    //     </div>
-
-    //     <p>
-    //       You can use your tracking ID to monitor your shipment
-    //       through our tracking platform.
-    //     </p>
-
-    //     <p>Thank you for trusting Shipora!</p>
-
-    //     <p>
-    //       Best Regards,<br/>
-    //       <strong>Shipora Customer Support</strong>
-    //     </p>
-
-    //     <hr/>
-
-    //     <p style="font-size: 12px; color: #888;">
-    //       This is an automated email from Shipora.
-    //       Please do not reply directly to this message.
-    //     </p>
-
-    //   </div>
-    // `,
-    //   });
-
-    //   if (!emailResult.success) {
-    //     console.error(
-    //       "Consignment saved, but receipt email failed:",
-    //       emailResult.error,
-    //     );
-    //   } else {
-    //     console.log(`Consignment receipt sent for ${consignment.trackingId}`);
-    //   }
 
     return res.status(201).json(consignment);
   } catch (err) {

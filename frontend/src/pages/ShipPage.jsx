@@ -419,8 +419,8 @@ export default function ShipPage({
       },
       packageDetails: {
         description: formData.description.trim(),
-        weight: `${formData.weight} kg`,
-        length: `${formData.length} cm`,
+        weight: `${Math.max(0, parseFloat(formData.weight) || 0)} kg`,
+        length: `${Math.max(0, parseFloat(formData.length) || 0)} cm`,
         serviceType: formData.serviceType,
       },
       currency: formData.currency,
@@ -709,8 +709,9 @@ export default function ShipPage({
                 Create a Consignment
               </h1>
               <p className="text-sm text-slate-500">
-                Calculate shipping cost by weight and length in USD, EUR, or GBP
-                and print an official Shipora receipt.
+                All fields are optional. Calculate shipping cost by weight and
+                length in USD, EUR, or GBP and print an official Shipora
+                receipt.
               </p>
             </div>
 
@@ -752,7 +753,6 @@ export default function ShipPage({
                   1. Sender Information
                 </h2>
                 <input
-                  required
                   type="text"
                   placeholder="Full Name"
                   value={formData.senderName}
@@ -762,7 +762,6 @@ export default function ShipPage({
                   className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                 />
                 <input
-                  required
                   type="text"
                   placeholder="Origin City (e.g. Newyork, USA)"
                   value={formData.senderCity}
@@ -787,7 +786,6 @@ export default function ShipPage({
                   2. Recipient Information
                 </h2>
                 <input
-                  required
                   type="text"
                   placeholder="Full Name"
                   value={formData.receiverName}
@@ -797,9 +795,8 @@ export default function ShipPage({
                   className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                 />
                 <input
-                  required
                   type="email"
-                  placeholder="Recipient Email (for tracking notification)"
+                  placeholder="Recipient Email (Optional)"
                   value={formData.receiverEmail}
                   onChange={(e) =>
                     setFormData({ ...formData, receiverEmail: e.target.value })
@@ -807,9 +804,8 @@ export default function ShipPage({
                   className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                 />
                 <input
-                  required
                   type="text"
-                  placeholder="Destination City (e.g. London, UK)"
+                  placeholder="Destination City"
                   value={formData.receiverCity}
                   onChange={(e) =>
                     setFormData({ ...formData, receiverCity: e.target.value })
@@ -817,7 +813,6 @@ export default function ShipPage({
                   className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
                 />
                 <input
-                  required
                   type="tel"
                   placeholder="Phone Number"
                   value={formData.receiverPhone}
@@ -829,51 +824,35 @@ export default function ShipPage({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200 flex flex-col gap-3.5">
+            <div className="flex flex-col gap-3.5 pt-4 border-t border-slate-200">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#4D148C]">
-                3. Package Dimensions & Service
+                3. Package Details
               </h2>
+              <input
+                type="text"
+                placeholder="Package Description (e.g. Electronics, Documents)"
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
+                className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+              />
 
-              <div className="flex flex-col sm:flex-row gap-3.5">
-                <input
-                  required
-                  type="text"
-                  placeholder="Contents Description"
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                  className="flex-1 px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
-                />
-                <select
-                  value={formData.serviceType}
-                  onChange={(e) =>
-                    setFormData({ ...formData, serviceType: e.target.value })
-                  }
-                  className="sm:w-52 px-3.5 py-2.5 rounded border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#4D148C]"
-                >
-                  <option value="Priority Overnight">Priority Overnight</option>
-                  <option value="Standard Express">Standard Express</option>
-                  <option value="Same-Day Freight">Same-Day Freight</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3.5">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1 flex flex-col gap-1">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Weight (kg)
                   </label>
                   <input
-                    required
                     type="number"
-                    step="0.1"
-                    min="0.1"
-                    placeholder="e.g. 4.5"
+                    step="0.01"
+                    min="0"
+                    placeholder="0"
                     value={formData.weight}
                     onChange={(e) =>
                       setFormData({ ...formData, weight: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
                   />
                 </div>
 
@@ -882,17 +861,35 @@ export default function ShipPage({
                     Length (cm)
                   </label>
                   <input
-                    required
                     type="number"
-                    step="1"
-                    min="1"
-                    placeholder="e.g. 45"
+                    step="0.1"
+                    min="0"
+                    placeholder="0"
                     value={formData.length}
                     onChange={(e) =>
                       setFormData({ ...formData, length: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
                   />
+                </div>
+
+                <div className="flex-1 flex flex-col gap-1">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Service Type
+                  </label>
+                  <select
+                    value={formData.serviceType}
+                    onChange={(e) =>
+                      setFormData({ ...formData, serviceType: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#4D148C]"
+                  >
+                    <option value="Priority Overnight">
+                      Priority Overnight
+                    </option>
+                    <option value="Standard Express">Standard Express</option>
+                    <option value="Same-Day Freight">Same-Day Freight</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -901,89 +898,62 @@ export default function ShipPage({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full sm:w-auto bg-[#FF6600] hover:bg-[#e65c00] disabled:opacity-60 text-white font-bold uppercase tracking-wider text-xs px-8 py-3.5 rounded transition cursor-pointer flex items-center justify-center gap-2"
+                className="w-full sm:w-auto bg-[#FF6600] hover:bg-[#e65c00] disabled:opacity-60 text-white font-bold uppercase tracking-wider text-xs px-7 py-3.5 rounded transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <Receipt className="w-4 h-4" />
-                {submitting
-                  ? "Saving & Generating Receipt..."
-                  : "Book Consignment & Generate Receipt"}
+                {submitting ? "Creating..." : "Create Consignment & Receipt"}
               </button>
             </div>
           </form>
         </div>
 
-        <aside className="w-full lg:w-1/3 bg-white rounded-md border border-slate-200 p-6 flex flex-col gap-4 sticky top-20">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-            <div className="flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-[#4D148C]" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800">
-                Live Rate & Tax
-              </h2>
-            </div>
-            <span className="text-xs font-bold px-2 py-0.5 rounded bg-purple-50 text-[#4D148C]">
-              {pricing.currency.code}
-            </span>
+        {/* Live Rate Summary Card */}
+        <aside className="w-full lg:w-1/3 bg-white rounded-md border border-slate-200 p-6 flex flex-col gap-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
+            <Calculator className="w-4 h-4 text-[#4D148C]" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Estimated Charges ({pricing.currency.code})
+            </h2>
           </div>
 
-          <div className="flex flex-col gap-2.5 text-xs sm:text-sm">
-            <div className="flex items-center justify-between text-slate-600">
-              <span>Service Base ({formData.serviceType})</span>
-              <span className="font-mono font-medium">
-                {formatMoney(pricing.baseFee)}
-              </span>
+          <div className="flex flex-col gap-2 text-sm">
+            <div className="flex justify-between text-slate-600">
+              <span>Base ({formData.serviceType})</span>
+              <span className="font-mono">{formatMoney(pricing.baseFee)}</span>
             </div>
-
-            <div className="flex items-center justify-between text-slate-600">
-              <span>Weight ({formData.weight || 0} kg)</span>
-              <span className="font-mono font-medium">
+            <div className="flex justify-between text-slate-600">
+              <span>Weight</span>
+              <span className="font-mono">
                 {formatMoney(pricing.weightFee)}
               </span>
             </div>
-
-            <div className="flex items-center justify-between text-slate-600">
-              <span>
-                Length ({formData.length || 0} cm)
-                {pricing.isOversize ? " + Oversize" : ""}
-              </span>
-              <span className="font-mono font-medium">
+            <div className="flex justify-between text-slate-600">
+              <span>Length</span>
+              <span className="font-mono">
                 {formatMoney(pricing.lengthFee)}
               </span>
             </div>
-
-            {pricing.appliedExtraFees.map((fee, idx) => (
-              <div
-                key={fee.id || `${fee.label}-${idx}`}
-                className="flex items-center justify-between text-slate-600"
-              >
+            {pricing.appliedExtraFees.map((fee) => (
+              <div key={fee.id} className="flex justify-between text-slate-600">
                 <span>{fee.label}</span>
-                <span className="font-mono font-medium">
-                  {formatMoney(fee.amount)}
-                </span>
+                <span className="font-mono">{formatMoney(fee.amount)}</span>
               </div>
             ))}
-
-            <div className="flex items-center justify-between pt-2.5 border-t border-slate-200 font-semibold text-slate-800">
+            <div className="flex justify-between pt-2 border-t border-slate-200 font-medium text-slate-800">
               <span>Subtotal</span>
               <span className="font-mono">{formatMoney(pricing.subtotal)}</span>
             </div>
-
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex justify-between text-slate-600">
               <span>Tax ({pricing.taxRatePercent}%)</span>
               <span className="font-mono">{formatMoney(pricing.tax)}</span>
             </div>
-
-            <div className="flex items-center justify-between pt-3 border-t-2 border-slate-900 text-base font-extrabold text-slate-900">
-              <span>Estimated Total</span>
+            <div className="flex justify-between pt-2.5 border-t-2 border-slate-900 font-extrabold text-base text-slate-900">
+              <span>Total</span>
               <span className="font-mono text-[#4D148C]">
                 {formatMoney(pricing.total)}
               </span>
             </div>
           </div>
-
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            Calculated from active admin rates for weight, length, extra fees,
-            and tax in {pricing.currency.label}.
-          </p>
         </aside>
       </div>
     </section>
