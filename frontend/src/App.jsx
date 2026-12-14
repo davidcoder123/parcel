@@ -6,6 +6,8 @@ import LandingPage from "./pages/LandingPage";
 import TrackingPage from "./pages/TrackingPage";
 import ShipPage from "./pages/ShipPage";
 import AdminPage from "./pages/AdminPage";
+import AdminLoginPage from "./pages/AdminLoginPage";
+import ProtectedRoute from "./auth/ProtectedRoute";
 import { initialShipments, defaultPricingConfig } from "./data/mockShipments";
 import {
   fetchConsignments,
@@ -175,19 +177,27 @@ export default function App() {
                 />
               }
             />
+
+            {/* 🔓 Public admin login */}
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+
+            {/* 🔒 Protected admin dashboard */}
             <Route
               path="/admin"
               element={
-                <AdminPage
-                  shipments={shipments}
-                  onUpdateShipment={handleUpdateShipment}
-                  onDeleteShipment={handleDeleteShipment}
-                  pricingConfig={pricingConfig}
-                  onUpdatePricingConfig={handleUpdatePricingConfig}
-                  onRefreshShipments={loadInitialData}
-                />
+                <ProtectedRoute>
+                  <AdminPage
+                    shipments={shipments}
+                    onUpdateShipment={handleUpdateShipment}
+                    onDeleteShipment={handleDeleteShipment}
+                    pricingConfig={pricingConfig}
+                    onUpdatePricingConfig={handleUpdatePricingConfig}
+                    onRefreshShipments={loadInitialData}
+                  />
+                </ProtectedRoute>
               }
             />
+
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

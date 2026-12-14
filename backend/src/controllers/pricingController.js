@@ -1,9 +1,9 @@
-import PricingConfig from '../models/PricingConfig.js';
+import PricingConfig from "../models/PricingConfig.js";
 
 export async function getOrCreatePricingConfig() {
-  let config = await PricingConfig.findOne({ key: 'default' });
+  let config = await PricingConfig.findOne({ key: "default" });
   if (!config) {
-    config = await PricingConfig.create({ key: 'default' });
+    config = await PricingConfig.create({ key: "default" });
   }
   return config;
 }
@@ -33,32 +33,38 @@ export async function updatePricingConfig(req, res, next) {
 
     const nextConfig = {
       perKgRateUsd:
-        perKgRateUsd !== undefined ? Math.max(0, Number(perKgRateUsd)) : current.perKgRateUsd,
+        perKgRateUsd !== undefined
+          ? Math.max(0, Number(perKgRateUsd))
+          : current.perKgRateUsd,
       perCmRateUsd:
-        perCmRateUsd !== undefined ? Math.max(0, Number(perCmRateUsd)) : current.perCmRateUsd,
+        perCmRateUsd !== undefined
+          ? Math.max(0, Number(perCmRateUsd))
+          : current.perCmRateUsd,
       oversizeThresholdCm:
         oversizeThresholdCm !== undefined
           ? Math.max(1, Number(oversizeThresholdCm))
           : current.oversizeThresholdCm,
       oversizeFeeUsd:
-        oversizeFeeUsd !== undefined ? Math.max(0, Number(oversizeFeeUsd)) : current.oversizeFeeUsd,
+        oversizeFeeUsd !== undefined
+          ? Math.max(0, Number(oversizeFeeUsd))
+          : current.oversizeFeeUsd,
       taxRatePercent:
         taxRatePercent !== undefined
           ? Math.min(100, Math.max(0, Number(taxRatePercent)))
           : current.taxRatePercent,
       serviceBaseUsd: {
-        'Priority Overnight':
-          serviceBaseUsd?.['Priority Overnight'] !== undefined
-            ? Math.max(0, Number(serviceBaseUsd['Priority Overnight']))
-            : current.serviceBaseUsd['Priority Overnight'],
-        'Standard Express':
-          serviceBaseUsd?.['Standard Express'] !== undefined
-            ? Math.max(0, Number(serviceBaseUsd['Standard Express']))
-            : current.serviceBaseUsd['Standard Express'],
-        'Same-Day Freight':
-          serviceBaseUsd?.['Same-Day Freight'] !== undefined
-            ? Math.max(0, Number(serviceBaseUsd['Same-Day Freight']))
-            : current.serviceBaseUsd['Same-Day Freight'],
+        "Priority Overnight":
+          serviceBaseUsd?.["Priority Overnight"] !== undefined
+            ? Math.max(0, Number(serviceBaseUsd["Priority Overnight"]))
+            : current.serviceBaseUsd["Priority Overnight"],
+        "Standard Express":
+          serviceBaseUsd?.["Standard Express"] !== undefined
+            ? Math.max(0, Number(serviceBaseUsd["Standard Express"]))
+            : current.serviceBaseUsd["Standard Express"],
+        "Same-Day Freight":
+          serviceBaseUsd?.["Same-Day Freight"] !== undefined
+            ? Math.max(0, Number(serviceBaseUsd["Same-Day Freight"]))
+            : current.serviceBaseUsd["Same-Day Freight"],
       },
       currencyRates: {
         USD: 1,
@@ -74,9 +80,9 @@ export async function updatePricingConfig(req, res, next) {
     };
 
     const updated = await PricingConfig.findOneAndUpdate(
-      { key: 'default' },
+      { key: "default" },
       { $set: nextConfig },
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: "after", upsert: true, runValidators: true },
     );
 
     return res.json(updated);
