@@ -180,7 +180,7 @@ function buildInvoiceEmailContent(consignment, currencyObj, trackingUrl) {
   `.trim();
 
   const invoiceText = [
-    `SHIPORA OFFICIAL WAYBILL & INVOICE`,
+    "SHIPORA OFFICIAL WAYBILL & INVOICE",
     `Tracking Number: ${consignment.trackingId}`,
     `Est. Delivery: ${consignment.estimatedDelivery || "TBD"}`,
     `Shipper: ${consignment.sender?.name || ""} (${consignment.sender?.city || ""}) - ${consignment.sender?.phone || ""}`,
@@ -244,7 +244,7 @@ export default function ShipPage({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [receiptData, setReceiptData] = useState(null);
-  const [emailStatus, setEmailStatus] = useState(null); // null | 'sending' | 'sent' | 'failed'
+  const [emailStatus, setEmailStatus] = useState(null);
 
   const pricing = useMemo(() => {
     const code = CURRENCY_META[formData.currency] ? formData.currency : "USD";
@@ -314,7 +314,6 @@ export default function ShipPage({
     if (!savedConsignment?.receiver?.email) return;
 
     if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
-      console.warn("EmailJS env vars missing — skipping email send.");
       setEmailStatus("failed");
       return;
     }
@@ -395,8 +394,7 @@ export default function ShipPage({
         EMAILJS_PUBLIC_KEY,
       );
       setEmailStatus("sent");
-    } catch (err) {
-      console.error("EmailJS send failed:", err);
+    } catch {
       setEmailStatus("failed");
     }
   };
@@ -766,7 +764,7 @@ export default function ShipPage({
                 <input
                   required
                   type="text"
-                  placeholder="Origin City (e.g. Newyork, USA)"
+                  placeholder="Origin City (e.g. Aba, NG)"
                   value={formData.senderCity}
                   onChange={(e) =>
                     setFormData({ ...formData, senderCity: e.target.value })
@@ -812,7 +810,7 @@ export default function ShipPage({
                 <input
                   required
                   type="text"
-                  placeholder="Destination City (e.g. Manchester, UK)"
+                  placeholder="Destination City (e.g. Abuja, NG)"
                   value={formData.receiverCity}
                   onChange={(e) =>
                     setFormData({ ...formData, receiverCity: e.target.value })
