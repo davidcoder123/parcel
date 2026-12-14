@@ -42,10 +42,10 @@ export default function Navbar() {
 
         <div className="hidden md:flex items-center">
           <Link
-            to="/ship"
+            to="/track"
             className="bg-[#FF6600] hover:bg-[#e65c00] text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded transition"
           >
-            Create Shipment
+            Track Shipment
           </Link>
         </div>
 
