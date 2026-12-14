@@ -65,18 +65,24 @@ export default function ContactPage() {
       return;
     }
 
+    const trimmedName = form.from_name.trim();
+    const trimmedEmail = form.from_email.trim();
+    const trimmedSubject = form.subject.trim();
+    const trimmedMessage = form.message.trim();
+
     try {
       await emailjs.send(
         SERVICE_ID,
         CONTACT_TEMPLATE_ID,
         {
-          from_name: form.from_name.trim(),
-          from_email: form.from_email.trim(),
-          subject: form.subject.trim(),
-          message: form.message.trim(),
-          to_email: "support@swiftex.com", // admin destination
+          from_name: trimmedName,
+          from_email: trimmedEmail,
+          reply_to: trimmedEmail,
+          subject: trimmedSubject,
+          message: trimmedMessage,
+          to_email: "shiporaworld@gmail.com",
         },
-        PUBLIC_KEY,
+        { publicKey: PUBLIC_KEY },
       );
       setStatus("sent");
       setForm({ from_name: "", from_email: "", subject: "", message: "" });
@@ -219,22 +225,6 @@ export default function ContactPage() {
               <div key={item.label}>{content}</div>
             );
           })}
-
-          {/* <div className="mt-2 p-4 rounded-md bg-[#4D148C] text-white flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-200">
-              Need urgent help?
-            </span>
-            <p className="text-sm leading-relaxed text-purple-50">
-              For time-sensitive shipments, call our 24/7 hotline and quote your
-              tracking number.
-            </p>
-            <a
-              href="tel:+2348001234567"
-              className="mt-1 text-xs font-bold uppercase tracking-wider text-[#FF6600] hover:text-orange-300"
-            >
-              Call +1 →
-            </a>
-          </div> */}
         </aside>
       </div>
     </section>

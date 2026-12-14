@@ -90,12 +90,12 @@ export default function Services() {
 
         {/* Centered CTA Button */}
         <div className="pt-2">
-          <Link
+          {/* <Link
             to="/"
             className="inline-flex items-center justify-center bg-[#FF6600] hover:bg-[#e65c00] text-white font-semibold text-sm px-7 py-3.5 rounded-md shadow-sm transition"
           >
             View All Services
-          </Link>
+          </Link> */}
         </div>
       </div>
     </section>
