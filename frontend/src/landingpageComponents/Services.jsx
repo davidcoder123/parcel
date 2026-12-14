@@ -31,7 +31,7 @@ const SERVICES = [
 
 export default function Services() {
   return (
-    <section className="w-full bg-[#F8F9FA] py-16 sm:py-24 px-4 sm:px-6">
+    <section className="w-full bg-white py-16 sm:py-24 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto flex flex-col items-center gap-12">
         {/* Centered Header */}
         <div className="max-w-xl text-center flex flex-col items-center gap-3">

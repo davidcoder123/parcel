@@ -6,14 +6,14 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinkClass = ({ isActive }) =>
-    `py-1 border-b-2 transition ${
+    `py-1 border-b-2 transition text-[1.1em] tracking-wider ${
       isActive
         ? "border-[#FF6600] text-white"
         : "border-transparent text-purple-100 hover:text-white"
     }`;
 
   return (
-    <header className="bg-[#4D148C] text-white sticky top-0 z-30 shadow-sm">
+    <header className="bg-[#4D148C] text-white sticky top-0 z-30 shadow-sm py-2 md:py-5">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <Link
           to="/"
@@ -38,8 +38,8 @@ export default function Navbar() {
           <NavLink to="/contact" className={navLinkClass}>
             Contact
           </NavLink>
-          <NavLink to="/administration" className={navLinkClass}>
-            Admin
+          <NavLink to="/admin" className={navLinkClass}>
+            Administration
           </NavLink>
         </nav>
 

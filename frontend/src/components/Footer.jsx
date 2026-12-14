@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React from "react";
+import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
@@ -18,8 +18,11 @@ export default function Footer() {
           <Link to="/ship" className="hover:text-slate-800">
             Ship Now
           </Link>
+          <Link to="/contact" className="hover:text-slate-800">
+            Contact
+          </Link>
           <Link to="/admin" className="hover:text-slate-800">
-            Admin
+            Administration
           </Link>
         </div>
         <span>© 2026 SwiftEx Express. All rights reserved.</span>

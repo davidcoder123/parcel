@@ -3,32 +3,32 @@ import { Quote } from "lucide-react";
 
 const TESTIMONIALS = [
   {
-    name: "Chinedu Okafor",
-    profession: "Electronics Exporter, Lagos",
+    name: "Adam Sylva",
+    profession: "Luxury Watch Dealer, Manchester",
     avatar:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
     quote:
-      "SwiftEx cut our Lagos-to-Abuja priority delivery time in half. Every hub scan updates immediately and our customers love the live tracking link.",
+      "Excellent platform! It has made listing and selling my luxury watches easier and more convenient",
   },
   {
-    name: "Amina Yusuf",
-    profession: "Operations Lead, Abuja",
+    name: " Hannah Henry",
+    profession: "Operations Lead, New York",
     avatar:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
     quote:
       "Transparent weight and length billing with instant printable receipts made our weekly commercial dispatches effortless across all regional hubs.",
   },
   {
-    name: "Emeka Nwosu",
-    profession: "Apparel Manufacturer, Aba",
+    name: "Daniel Owen",
+    profession: "Fashion Boutique Owner, Leicester",
     avatar:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
     quote:
       "From bulk garment cartons to urgent sample shipments, their cargo team handles every consignment carefully and delivers right on schedule.",
   },
   {
-    name: "Grace Adeyemi",
-    profession: "Supply Chain Manager, Port Harcourt",
+    name: "Flora Micheal",
+    profession: "Supply Chain Manager, Philadelphia",
     avatar:
       "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
     quote:
@@ -65,7 +65,7 @@ export default function Testimonial() {
     <section
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="w-full bg-white py-16 sm:py-24 px-4 sm:px-6"
+      className="w-full bg-[#F8F9FA] py-16 sm:py-24 px-4 sm:px-6"
     >
       <div className="max-w-6xl mx-auto flex flex-col items-center gap-12">
         {/* Centered Header */}

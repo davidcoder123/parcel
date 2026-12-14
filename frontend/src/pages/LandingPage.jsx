@@ -72,7 +72,7 @@ export default function LandingPage({ shipments = [], loading = false }) {
               <span>Loading live tracking IDs...</span>
             ) : (
               <>
-                <span>Sample IDs:</span>
+                {/* <span>Sample IDs:</span>
                 {shipments.slice(0, 3).map((s) => (
                   <Link
                     key={s.trackingId}
@@ -81,7 +81,7 @@ export default function LandingPage({ shipments = [], loading = false }) {
                   >
                     {s.trackingId}
                   </Link>
-                ))}
+                ))} */}
               </>
             )}
           </div>
