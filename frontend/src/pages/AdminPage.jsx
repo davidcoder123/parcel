@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Trash2,
   CalendarClock,
+  Calendar,
   Plus,
 } from "lucide-react";
 import { defaultPricingConfig } from "../data/mockShipments";
@@ -68,6 +69,19 @@ function formatCustomTimestamp(datetimeLocalStr) {
   });
 }
 
+function formatDateInputToDisplay(yyyyMmDd) {
+  if (!yyyyMmDd) return "";
+  const [y, m, d] = yyyyMmDd.split("-").map(Number);
+  if (!y || !m || !d) return yyyyMmDd;
+  const target = new Date(y, m - 1, d);
+  return target.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
+
 function createFeeId(label = "fee") {
   const slug = label
     .toLowerCase()
@@ -89,6 +103,7 @@ export default function AdminPage({
   const [selectedId, setSelectedId] = useState("");
   const [status, setStatus] = useState("In Transit");
   const [location, setLocation] = useState("");
+  const [estimatedDelivery, setEstimatedDelivery] = useState("");
   const [checkpointTime, setCheckpointTime] = useState(() =>
     toDatetimeLocalValue(),
   );
@@ -201,14 +216,17 @@ export default function AdminPage({
     if (activeShipment) {
       setSelectedId(activeShipment.trackingId);
       setStatus(activeShipment.status || "In Transit");
+      setEstimatedDelivery(activeShipment.estimatedDelivery || "");
     } else {
       setSelectedId("");
+      setEstimatedDelivery("");
     }
   }, [activeShipment]);
 
   const handleSelectShipment = (shipment) => {
     setSelectedId(shipment.trackingId);
     setStatus(shipment.status || "In Transit");
+    setEstimatedDelivery(shipment.estimatedDelivery || "");
     setSavedMessage("");
     setStatusError("");
     setConfirmDeleteId("");
@@ -236,6 +254,7 @@ export default function AdminPage({
           status,
           location: location.trim(),
           timestamp: formattedTime,
+          estimatedDelivery: estimatedDelivery.trim(),
           note:
             note.trim() || `Status updated to ${status} at ${location.trim()}.`,
         });
@@ -574,6 +593,12 @@ export default function AdminPage({
                     ) → {activeShipment.receiver?.name} (
                     {activeShipment.receiver?.city})
                   </p>
+                  <p className="text-xs text-slate-500">
+                    Scheduled Delivery:{" "}
+                    <strong className="text-slate-700">
+                      {activeShipment.estimatedDelivery || "Not set"}
+                    </strong>
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-4 shrink-0">
@@ -658,28 +683,64 @@ export default function AdminPage({
                   </div>
                 </div>
 
-                {/* Custom Checkpoint Date & Time */}
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Checkpoint Date & Time
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setCheckpointTime(toDatetimeLocalValue())}
-                      className="text-[11px] font-bold uppercase tracking-wider text-[#4D148C] hover:underline cursor-pointer"
-                    >
-                      Use Current Time
-                    </button>
+                {/* Scheduled Delivery Date & Checkpoint Date/Time */}
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="flex-1 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Scheduled Delivery Date
+                      </label>
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-[#4D148C] hover:underline cursor-pointer">
+                        Pick Date
+                        <input
+                          type="date"
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              setEstimatedDelivery(
+                                formatDateInputToDisplay(e.target.value),
+                              );
+                            }
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <div className="relative flex items-center">
+                      <Calendar className="w-4 h-4 text-slate-400 left-3 absolute pointer-events-none" />
+                      <input
+                        type="text"
+                        placeholder="e.g. Fri, Dec 18, 2026"
+                        value={estimatedDelivery}
+                        onChange={(e) => setEstimatedDelivery(e.target.value)}
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded border border-slate-300 text-sm focus:outline-none focus:border-[#4D148C]"
+                      />
+                    </div>
                   </div>
-                  <div className="relative flex items-center">
-                    <CalendarClock className="w-4 h-4 text-slate-400 left-3 absolute pointer-events-none" />
-                    <input
-                      type="datetime-local"
-                      value={checkpointTime}
-                      onChange={(e) => setCheckpointTime(e.target.value)}
-                      className="w-full pl-9 pr-3.5 py-2.5 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
-                    />
+
+                  <div className="flex-1 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Checkpoint Date & Time
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCheckpointTime(toDatetimeLocalValue())
+                        }
+                        className="text-[11px] font-bold uppercase tracking-wider text-[#4D148C] hover:underline cursor-pointer"
+                      >
+                        Use Current Time
+                      </button>
+                    </div>
+                    <div className="relative flex items-center">
+                      <CalendarClock className="w-4 h-4 text-slate-400 left-3 absolute pointer-events-none" />
+                      <input
+                        type="datetime-local"
+                        value={checkpointTime}
+                        onChange={(e) => setCheckpointTime(e.target.value)}
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#4D148C]"
+                      />
+                    </div>
                   </div>
                 </div>
 
